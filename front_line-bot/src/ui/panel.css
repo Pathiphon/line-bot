@@ -56,6 +56,13 @@
   height: 100%;
   object-fit: cover;
 }
+/* The owner's own icon: no green behind it (a transparent PNG would show it), whole picture shown. */
+.lb-brand-mark.has-img {
+  background: none;
+}
+.lb-brand-mark.has-img img {
+  object-fit: contain;
+}
 .lb-brand-name {
   font-weight: 600;
   font-size: 15px;

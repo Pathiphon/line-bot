@@ -153,7 +153,7 @@ export default function AppShell({ brand, nav, title, barRight, notice, onLogout
     <div className={`lb-app lb-shell ${open ? "is-open" : ""}`}>
       <aside className="lb-rail" aria-label="Main navigation" ref={railRef}>
         <div className="lb-brand">
-          <div className={`lb-brand-mark${brand.plain ? " is-plain" : ""}`} aria-hidden="true">
+          <div className={`lb-brand-mark${brand.plain ? " is-plain" : brand.logo ? " has-img" : ""}`} aria-hidden="true">
             {brand.logo ? <img src={brand.logo} alt="" /> : brand.initial || "LB"}
           </div>
           <div style={{ minWidth: 0 }}>
