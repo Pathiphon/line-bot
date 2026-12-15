@@ -3,7 +3,7 @@ import "./broadcast.css";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Button, ConfigProvider, DatePicker, Input, Modal, Select, TimePicker } from "antd";
-import { AppstoreOutlined, ArrowLeftOutlined, CheckOutlined, EyeOutlined, GiftOutlined, PictureOutlined } from "@ant-design/icons";
+import { AppstoreOutlined, ArrowLeftOutlined, GiftOutlined, PictureOutlined } from "@ant-design/icons";
 import enUS from "antd/locale/en_US";
 import thTH from "antd/locale/th_TH";
 import dayjs from "dayjs";
@@ -16,10 +16,9 @@ import apiauth from "../../../config/owner/apiauth";
 import apiForm from "../../../config/owner/apiForm";
 import OpenNotification from "../../../Toast/OpenNotification";
 import { readOnly } from "../../../ui/PageToolbar";
-import { limitTone } from "../../../ui/format";
 import { BODY, defaultDraft } from "./ComposerBodies";
-import PhonePreview, { gameCards } from "./PhonePreview";
-import { CARDS_PER_SEND, imgUrl, onImgError } from "./GameSetDrawer";
+import PhonePreview from "./PhonePreview";
+import { CARDS_PER_SEND } from "./GameSetDrawer";
 
 // The broadcast composer: one message, when to send it, and a phone preview of what friends will see.
 // /broadcast/create makes a new one (or a copy, from location.state.cloneData); /broadcast/edit/:id
@@ -69,35 +68,6 @@ const allDrafts = () => ({
   gameTime: defaultDraft("gameTime"),
 });
 
-// Where each kind of problem shows, so a review can take the owner straight to it.
-const FIELD_ID = { account: "cmp-account", message: "cmp-message", name: "cmp-name", when: "cmp-when" };
-
-// The message itself, small, for the confirm dialog: the last look before it goes out.
-function ConfirmPreview({ t, type, data }) {
-  if (type === "text") {
-    return (
-      <div className="lb-cmp-cf-wall">
-        <p className="lb-cmp-cf-bubble">{data.text}</p>
-      </div>
-    );
-  }
-  if (type === "image") {
-    return data.previewUrl ? <img className="lb-cmp-cf-img" src={data.previewUrl} alt={t("cmp_image_alt")} /> : null;
-  }
-  const tiles =
-    type === "promotion"
-      ? (data.promos || []).map((p) => ({ id: p.id, img: p.img_promotion, name: t("promotion") }))
-      : gameCards(data).map((g) => ({ id: g.id, img: g.img, name: g.name }));
-  if (!tiles.length) return null;
-  return (
-    <div className="lb-cmp-cf-tiles">
-      {tiles.slice(0, 5).map((x) => (
-        <img key={x.id} src={imgUrl(x.img && x.img.replace(/\\/g, "/"))} onError={onImgError} alt={x.name || ""} title={x.name} />
-      ))}
-    </div>
-  );
-}
-
 export default function Create_Broadcast() {
   const [ownerId] = useState(localStorage.getItem(TOKEN_KEY_OWNER));
   const navigate = useNavigate();
@@ -125,12 +95,6 @@ export default function Create_Broadcast() {
   const [edit, setEdit] = useState(editId ? { loading: true } : null); // { loading } | { blocked: code } | {}
   const [owner, setOwner] = useState(null);
   const [sending, setSending] = useState(false);
-  // The title follows the message (its first line, the set's name) until the owner types one.
-  const [nameTouched, setNameTouched] = useState(false);
-  const [origDaily, setOrigDaily] = useState(false); // editing a broadcast that sends every day
-  const [showErrors, setShowErrors] = useState(false); // after the first review: mark what is missing
-  const [baseline, setBaseline] = useState(null); // the form as loaded, to know whether leaving loses work
-  const [modal, modalHolder] = Modal.useModal();
 
   const later = when === "schedule";
   const daily = later && repeat === "daily";
@@ -168,9 +132,7 @@ export default function Create_Broadcast() {
     const it = [...(rec?.broadcast_items || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))[0];
     if (!it) return;
     setName(rec.name || "");
-    setNameTouched(Boolean(rec.name));
     if (editing) {
-      setOrigDaily(rec.repeat_mode === "daily");
       setWantLine(rec.lineId);
       const at = dayjs(rec.scheduled_at);
       setWhen("schedule");
@@ -268,34 +230,20 @@ export default function Create_Broadcast() {
   if (type === "gameTime" && gameTotal > CARDS_PER_SEND) note = t("cmp_note_random", { k: CARDS_PER_SEND, n: gameTotal });
   else if (type === "gameTime" && data.source === "mine" && data.gameSetId) note = t("cmp_note_mine");
 
-  // ─── the title: typed, or taken from the message until the owner types one ──
-  const autoName = (() => {
-    if (type === "text") return (data.text || "").trim().split("\n")[0].trim().slice(0, 30);
-    if (type === "promotion") return t("cmp_type_promotion");
-    if (type === "gameTime") return (data.pickName || "").slice(0, 30);
-    return "";
-  })();
-  const altName = nameTouched ? name : name || autoName;
-  const nameIsAuto = !nameTouched && !name && Boolean(autoName);
-
-  // ─── checks, in the order the form shows them, then the payload ───────────
-  const problems = () => {
-    const out = [];
-    if (!line) out.push(["account", t("cmp_need_account")]);
-    if (type === "text" && !data.text?.trim()) out.push(["message", t("insert_txt")]);
-    else if (type === "image" && !data.img_message && !data.keepImage) out.push(["message", t("insert_img")]);
-    else if (type === "promotion" && !(data.promotionLength > 0)) out.push(["message", t("no_promotion")]);
-    else if (type === "gameTime" && data.source === "mine" && !data.gameSetId) out.push(["message", t("gs_pick_set")]);
-    else if (type === "gameTime" && data.source !== "mine" && !data.gameTimeId) out.push(["message", t("select_set_game")]);
-    if (!altName.trim()) out.push(["name", t("input_notify_message")]);
-    if (later && (!date || !time)) out.push(["when", t("insert_date_time")]);
-    else if (daily && until && firstDailyRun(date, time)?.isAfter(dayjs(until), "day")) out.push(["when", t("bc_end_before_start")]);
-    else if (!daily && later && dayjs(date).hour(dayjs(time).hour()).minute(dayjs(time).minute()).isBefore(dayjs())) out.push(["when", t("cmp_past_time")]);
-    return out;
+  // ─── checks, then the payload the server has always taken ─────────────────
+  const problem = () => {
+    if (!line) return t("cmp_need_account");
+    if (!name.trim()) return t("input_notify_message");
+    if (type === "text" && !data.text?.trim()) return t("insert_txt");
+    if (type === "image" && !data.img_message && !data.keepImage) return t("insert_img");
+    if (type === "promotion" && !(data.promotionLength > 0)) return t("no_promotion");
+    if (type === "gameTime" && data.source === "mine" && !data.gameSetId) return t("gs_pick_set");
+    if (type === "gameTime" && data.source !== "mine" && !data.gameTimeId) return t("select_set_game");
+    if (later && (!date || !time)) return t("insert_date_time");
+    if (daily && until && firstDailyRun(date, time)?.isAfter(dayjs(until), "day")) return t("bc_end_before_start");
+    if (!daily && later && dayjs(date).hour(dayjs(time).hour()).minute(dayjs(time).minute()).isBefore(dayjs())) return t("cmp_past_time");
+    return null;
   };
-  const errors = showErrors ? problems() : [];
-  const errOf = (field) => errors.find(([f]) => f === field)?.[1];
-  const errStatus = (field) => (errOf(field) ? "error" : undefined);
 
   const message = () => {
     if (type === "text") return { type: "text", text: data.text };
@@ -305,15 +253,10 @@ export default function Create_Broadcast() {
     return { type: "gameTime", gameTimeId: data.gameTimeId, firstCard: data.firstCard !== false };
   };
 
-  // Review: anything missing is marked where it is, and the first one is brought into view.
   const review = () => {
-    const list = problems();
-    if (!list.length) return setConfirm(true);
-    setShowErrors(true);
-    const box = document.getElementById(FIELD_ID[list[0][0]]);
-    if (!box) return;
-    box.scrollIntoView({ block: "center" });
-    box.querySelector("textarea, input:not([type=file]), [role=radio][aria-checked=true]")?.focus({ preventScroll: true });
+    const p = problem();
+    if (p) return OpenNotification({ message: p, type: 3 });
+    setConfirm(true);
   };
 
   const send = async () => {
@@ -323,7 +266,7 @@ export default function Create_Broadcast() {
     form.append("broadcastType", later ? "schedule" : "now");
     form.append("repeat", daily ? "daily" : "once");
     form.append("repeatUntil", daily && until ? dayjs(until).format("YYYY-MM-DD") : "");
-    form.append("name", altName.trim());
+    form.append("name", name.trim());
     form.append("broadcastId", null);
     form.append("scheduledAt", scheduledAt);
     form.append("messages", JSON.stringify([msg]));
@@ -382,67 +325,13 @@ export default function Create_Broadcast() {
   const quotaRows = (() => {
     if (!quota) return [];
     const rows = [];
-    // Each row takes the severity ramp of the count after this send; a free send stays neutral.
-    if (!editId && later) rows.push([t("cmp_q_slots"), `${quota.used + 1} / ${quota.limit}`, limitTone(quota.used + 1, quota.limit)]);
-    if (daily) rows.push([t("cmp_q_daily"), `${quota.daily + 1} / ${quota.dailyLimit}`, limitTone(quota.daily + 1, quota.dailyLimit)]);
-    if (!rows.length) rows.push([editId ? t("cmp_q_edit_free") : t("cmp_q_now_free"), null, "ok"]);
+    if (!editId && later) rows.push([t("cmp_q_slots"), `${quota.used + 1} / ${quota.limit}`]);
+    if (daily) rows.push([t("cmp_q_daily"), `${quota.daily + 1} / ${quota.dailyLimit}`]);
+    if (!rows.length) rows.push([editId ? t("cmp_q_edit_free") : t("cmp_q_now_free"), null]);
     return rows;
   })();
   const Body = BODY[type];
   const account = line?.account_name || "—";
-
-  // ─── leaving with unsaved work ─────────────────────────────────────────────
-  // What the owner chose (not what loads by itself: accounts, game lists, promotion cards).
-  const g = drafts.gameTime;
-  const snapshot = JSON.stringify([
-    nameTouched ? name : "",
-    type,
-    drafts.text.text || "",
-    drafts.image.fileName || null,
-    Boolean(drafts.image.keepImage),
-    g.source,
-    g.gameTimeId ?? null,
-    g.gameSetId ?? null,
-    g.firstCard !== false,
-    when,
-    repeat,
-    date ? dayjs(date).format("YYYY-MM-DD") : null,
-    time ? dayjs(time).format("HH:mm") : null,
-    until ? dayjs(until).format("YYYY-MM-DD") : null,
-  ]);
-  const ready = !editId || (edit && !edit.loading);
-  useEffect(() => {
-    if (ready && baseline === null) setBaseline(snapshot);
-  }, [ready, baseline, snapshot]);
-  const dirty = baseline !== null && snapshot !== baseline && !editBlocked && !sending;
-  useEffect(() => {
-    if (!dirty) return undefined;
-    const hold = (e) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", hold);
-    return () => window.removeEventListener("beforeunload", hold);
-  }, [dirty]);
-  const goList = () => navigate("/login/broadcast");
-  const leave = (e) => {
-    e?.preventDefault();
-    if (!dirty) return goList();
-    modal.confirm({
-      title: t("cmp_leave_title"),
-      content: t("cmp_leave_body"),
-      okText: t("cmp_leave_ok"),
-      cancelText: t("cmp_leave_stay"),
-      okButtonProps: { danger: true },
-      onOk: goList,
-    });
-  };
-
-  // Under 1180px the phone sits below the form: a button in the bar takes the owner to it.
-  const showPreview = (v) => {
-    if (v) setView(v);
-    if (window.matchMedia("(max-width: 1180px)").matches) document.querySelector(".lb-cmp-preview")?.scrollIntoView({ block: "start" });
-  };
 
   const pickLater = () => {
     setWhen("schedule");
