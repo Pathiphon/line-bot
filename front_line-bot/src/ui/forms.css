@@ -1,0 +1,39 @@
+/* Pickers (ui/PanelSelect.jsx) and the chat-preview avatar (ui/MockIcons.jsx). */
+.lb-select-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  vertical-align: middle;
+}
+.lb-select-image.ant-select-single .ant-select-selector {
+  height: auto !important;
+  min-height: 52px;
+  align-items: center;
+  padding-top: 5px !important;
+  padding-bottom: 5px !important;
+}
+.lb-select-image.ant-select-single .ant-select-selection-item,
+.lb-select-image.ant-select-single .ant-select-selection-placeholder {
+  display: flex;
+  align-items: center;
+  line-height: normal;
+}
+.lb-select-image-pop .ant-select-item-option {
+  min-height: 52px;
+  align-items: center;
+}
+
+.lb-mock-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.lb-mock-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

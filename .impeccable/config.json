@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "sarabun",
+        "createdAt": "2026-12-14T05:03:01.837Z",
+        "reason": "Claude: Sarabun is the pre-existing public site font (App.css, route /); DESIGN.md covers only the /admin and /login panel and records the html:not(.lb-world) scoping"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "open sans",
+        "createdAt": "2026-12-14T05:03:01.921Z",
+        "reason": "Claude: Open Sans import belongs to the pre-existing public site at / (App.css), outside the panel scope of DESIGN.md"
+      }
+    ]
+  }
+}

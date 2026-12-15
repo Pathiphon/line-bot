@@ -1,0 +1,212 @@
+/* Fields that read as fields (panel world only, loaded through ui/theme.js).
+   A firm edge, a thin lift off the white panel, and a tinted cap on the right
+   that names what the field does: a chevron opens a list, a calendar or clock
+   opens a picker, a unit says what the number counts. Typing-only fields have
+   no cap. A field that cannot be touched sits flat, without the lift. */
+:root {
+  --field-line: #8193a8;
+  --field-line-hover: #3b4d64;
+  --field-shadow: 0 1px 2px rgba(14, 26, 43, 0.1), 0 2px 6px -1px rgba(14, 26, 43, 0.08);
+  --field-shadow-hover: 0 1px 3px rgba(14, 26, 43, 0.14), 0 4px 10px -2px rgba(14, 26, 43, 0.12);
+  --field-ring: 0 0 0 1px #fff, 0 0 0 3px var(--live);
+  --field-ring-error: 0 0 0 1px #fff, 0 0 0 3px rgba(229, 72, 77, 0.55);
+  --field-cap: 40px;
+}
+
+/* ---- Lift: on the element that draws the border ---- */
+html.lb-world .ant-input,
+html.lb-world .ant-input-affix-wrapper,
+html.lb-world .ant-input-number,
+html.lb-world .ant-input-number-affix-wrapper,
+html.lb-world .ant-picker,
+html.lb-world .ant-select:not(.ant-select-customize-input) .ant-select-selector,
+html.lb-world .ant-input-wrapper.ant-input-group,
+html.lb-world .ant-input-number-wrapper.ant-input-number-group,
+html.lb-world .lb-field-box {
+  box-shadow: var(--field-shadow);
+}
+html.lb-world .ant-input-wrapper.ant-input-group,
+html.lb-world .ant-input-number-wrapper.ant-input-number-group {
+  border-radius: var(--r-md);
+}
+
+/* :where() keeps hover at the same weight as focus below, so focus wins while hovered. */
+html.lb-world .ant-input:where(:not([disabled]):not(.ant-input-disabled)):hover,
+html.lb-world .ant-input-affix-wrapper:where(:not(.ant-input-affix-wrapper-disabled)):hover,
+html.lb-world .ant-input-number:where(:not(.ant-input-number-disabled)):hover,
+html.lb-world .ant-input-number-affix-wrapper:where(:not(.ant-input-number-affix-wrapper-disabled)):hover,
+html.lb-world .ant-picker:where(:not(.ant-picker-disabled)):hover,
+html.lb-world .ant-select:where(:not(.ant-select-disabled):not(.ant-select-customize-input)):hover .ant-select-selector,
+html.lb-world .ant-input-wrapper.ant-input-group:hover,
+html.lb-world .ant-input-number-wrapper.ant-input-number-group:hover,
+html.lb-world .lb-field-box:hover {
+  box-shadow: var(--field-shadow-hover);
+}
+html.lb-world .ant-select:where(:not(.ant-select-disabled):not(.ant-select-customize-input)):hover .ant-select-selector,
+html.lb-world .lb-field-box:hover {
+  border-color: var(--field-line-hover);
+}
+
+/* Focus: navy edge (theme tokens) plus the green ring the rest of the panel uses.
+   The repeated .ant-select outweighs antd's own stacked :not() focus rule. */
+html.lb-world .ant-input:focus,
+html.lb-world .ant-input.ant-input-focused,
+html.lb-world .ant-input-affix-wrapper.ant-input-affix-wrapper-focused,
+html.lb-world .ant-input-number.ant-input-number-focused,
+html.lb-world .ant-input-number-affix-wrapper.ant-input-number-affix-wrapper-focused,
+html.lb-world .ant-picker.ant-picker-focused,
+html.lb-world .ant-select.ant-select.ant-select-focused:not(.ant-select-disabled):not(.ant-select-customize-input) .ant-select-selector,
+html.lb-world .ant-input-wrapper.ant-input-group:focus-within,
+html.lb-world .ant-input-number-wrapper.ant-input-number-group:focus-within,
+html.lb-world .lb-field-box:focus-within {
+  box-shadow: var(--field-ring), var(--field-shadow);
+}
+html.lb-world .ant-select.ant-select.ant-select-focused:not(.ant-select-disabled):not(.ant-select-customize-input) .ant-select-selector,
+html.lb-world .lb-field-box:focus-within {
+  border-color: var(--ink-900);
+}
+html.lb-world .ant-input-status-error:focus,
+html.lb-world .ant-input-status-error.ant-input-focused,
+html.lb-world .ant-input-affix-wrapper-status-error.ant-input-affix-wrapper-focused,
+html.lb-world .ant-input-number-status-error.ant-input-number-focused,
+html.lb-world .ant-picker-status-error.ant-picker-focused,
+html.lb-world .ant-select.ant-select-status-error.ant-select-focused:not(.ant-select-disabled):not(.ant-select-customize-input) .ant-select-selector {
+  box-shadow: var(--field-ring-error), var(--field-shadow);
+}
+
+/* Cannot be touched: flat, with the quiet line. */
+html.lb-world .ant-input[disabled],
+html.lb-world .ant-input-disabled,
+html.lb-world .ant-input-affix-wrapper-disabled,
+html.lb-world .ant-input-number-disabled,
+html.lb-world .ant-input-number-affix-wrapper-disabled,
+html.lb-world .ant-picker-disabled,
+html.lb-world .ant-select-disabled .ant-select-selector {
+  box-shadow: none;
+  border-color: var(--line);
+}
+
+/* Parts nested inside one of the boxes above draw no lift of their own. */
+html.lb-world .ant-input-affix-wrapper > .ant-input,
+html.lb-world .ant-input-affix-wrapper > .ant-input:focus,
+html.lb-world .ant-input-number-affix-wrapper > .ant-input-number,
+html.lb-world .ant-input-group > .ant-input,
+html.lb-world .ant-input-group > .ant-input:focus,
+html.lb-world .ant-input-group > .ant-input-affix-wrapper,
+html.lb-world .ant-input-number-group > .ant-input-number,
+html.lb-world .ant-input-number-group > .ant-input-number-affix-wrapper {
+  box-shadow: none;
+}
+
+/* ---- Cap: Select (chevron) ---- */
+html.lb-world .ant-select:not(.ant-select-customize-input) .ant-select-arrow {
+  top: 1px;
+  bottom: 1px;
+  inset-inline-end: 1px;
+  height: auto;
+  width: var(--field-cap);
+  margin-top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-sunk);
+  border-inline-start: 1px solid var(--line);
+  border-start-end-radius: calc(var(--r-md) - 1px);
+  border-end-end-radius: calc(var(--r-md) - 1px);
+  color: var(--ink-900);
+  font-size: 12px;
+}
+/* antd's chevron is a hairline glyph; give it the weight of the rest of the icon set. */
+html.lb-world .ant-select:not(.ant-select-customize-input) .ant-select-arrow .anticon-down svg {
+  stroke: currentColor;
+  stroke-width: 56px;
+}
+html.lb-world .ant-select-disabled .ant-select-arrow {
+  color: var(--rail-muted);
+}
+html.lb-world .ant-select-sm:not(.ant-select-customize-input) .ant-select-arrow {
+  width: 32px;
+  border-start-end-radius: calc(var(--r-sm) - 1px);
+  border-end-end-radius: calc(var(--r-sm) - 1px);
+}
+html.lb-world .ant-select-single.ant-select-show-arrow:not(.ant-select-customize-input) .ant-select-selection-item,
+html.lb-world .ant-select-single.ant-select-show-arrow:not(.ant-select-customize-input) .ant-select-selection-placeholder {
+  padding-inline-end: calc(var(--field-cap) + 4px);
+}
+html.lb-world .ant-select-single.ant-select-show-arrow:not(.ant-select-customize-input) .ant-select-selection-search {
+  inset-inline-end: calc(var(--field-cap) + 11px);
+}
+html.lb-world .ant-select-sm.ant-select-show-arrow:not(.ant-select-customize-input) .ant-select-selection-item {
+  padding-inline-end: 36px;
+}
+html.lb-world .ant-select .ant-select-clear {
+  inset-inline-end: calc(var(--field-cap) + 10px);
+}
+
+/* ---- Cap: DatePicker / TimePicker (calendar, clock) ---- */
+html.lb-world .ant-picker:not(.ant-picker-borderless) {
+  padding-inline-end: calc(var(--field-cap) + 11px);
+}
+html.lb-world .ant-picker:not(.ant-picker-borderless) .ant-picker-input {
+  position: static;
+}
+html.lb-world .ant-picker:not(.ant-picker-borderless) .ant-picker-suffix {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-end: 0;
+  width: var(--field-cap);
+  height: auto;
+  align-self: stretch;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-sunk);
+  border-inline-start: 1px solid var(--line);
+  border-start-end-radius: calc(var(--r-md) - 1px);
+  border-end-end-radius: calc(var(--r-md) - 1px);
+  color: var(--ink-900);
+  font-size: 15px;
+  opacity: 1 !important;
+  pointer-events: none;
+}
+html.lb-world .ant-picker-disabled .ant-picker-suffix {
+  color: var(--rail-muted);
+}
+html.lb-world .ant-picker:not(.ant-picker-borderless) .ant-picker-clear {
+  inset-inline-end: calc(var(--field-cap) + 10px);
+}
+
+/* ---- Cap: units (addonAfter / addonBefore) ---- */
+html.lb-world .ant-input-group-addon,
+html.lb-world .ant-input-number-group-addon {
+  background: var(--surface-sunk);
+  border-color: var(--field-line);
+  color: var(--ink-900);
+  font-weight: 500;
+}
+
+/* ---- Checkbox: navy box, white mark; "some selected" is a white dash on navy, not a black square ---- */
+html.lb-world .ant-checkbox-indeterminate .ant-checkbox-inner {
+  background: var(--ink-900);
+  border-color: var(--ink-900);
+}
+html.lb-world .ant-checkbox-indeterminate .ant-checkbox-inner::after {
+  width: 10px;
+  height: 2px;
+  border-radius: 1px;
+  background: #fff;
+}
+html.lb-world .ant-checkbox-wrapper:not(.ant-checkbox-wrapper-disabled):hover .ant-checkbox-indeterminate .ant-checkbox-inner {
+  background: var(--ink-600);
+  border-color: var(--ink-600);
+}
+html.lb-world .ant-checkbox-input:focus-visible + .ant-checkbox-inner {
+  outline: 2px solid var(--live);
+  outline-offset: 2px;
+}
+/* selected table rows: a cool tint (theme rowSelectedBg) and a divider that still shows on it */
+html.lb-world .ant-table-tbody > tr.ant-table-row-selected > td {
+  border-bottom-color: #d9e2ec;
+}

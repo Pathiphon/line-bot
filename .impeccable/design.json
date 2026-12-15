@@ -1,0 +1,591 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T08:20:24.476Z",
+  "title": "Design System: LINE Bot Panels",
+  "seededFrom": {
+    "form": "Live Match Broadcast",
+    "seed": "cec85cb7da830c89"
+  },
+  "extensions": {
+    "colorMeta": {
+      "ink-900": {
+        "role": "primary",
+        "displayName": "Night-Match Navy",
+        "canonical": "#0e1a2b",
+        "tonalRamp": [
+          "#0e1a2b",
+          "#142338",
+          "#1b2a40",
+          "#2a3b53",
+          "#3b4d64",
+          "#5b6b81",
+          "#8193a8",
+          "#c9d3df"
+        ]
+      },
+      "ink-800": {
+        "role": "primary",
+        "displayName": "Rail Hover Navy",
+        "canonical": "#142338"
+      },
+      "ink-700": {
+        "role": "primary",
+        "displayName": "Rail Active Navy",
+        "canonical": "#1b2a40"
+      },
+      "ink-600": {
+        "role": "primary",
+        "displayName": "Navy Border / Hover",
+        "canonical": "#2a3b53"
+      },
+      "ink-500": {
+        "role": "neutral",
+        "displayName": "Slate Secondary Text",
+        "canonical": "#3b4d64"
+      },
+      "ink-400": {
+        "role": "neutral",
+        "displayName": "Slate Muted Text",
+        "canonical": "#5b6b81"
+      },
+      "rail-text": {
+        "role": "neutral",
+        "displayName": "Rail Text",
+        "canonical": "#c9d3df"
+      },
+      "rail-muted": {
+        "role": "neutral",
+        "displayName": "Rail Muted",
+        "canonical": "#8193a8"
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Pitch-Side Ground",
+        "canonical": "#eef1f4"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Working Surface",
+        "canonical": "#ffffff"
+      },
+      "surface-sunk": {
+        "role": "neutral",
+        "displayName": "Sunk Surface",
+        "canonical": "#f6f8fa"
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#dde3ea"
+      },
+      "line-soft": {
+        "role": "neutral",
+        "displayName": "Soft Hairline",
+        "canonical": "#edf0f4"
+      },
+      "value-zero": {
+        "role": "neutral",
+        "displayName": "Zero Grey",
+        "canonical": "#9aa6b5"
+      },
+      "live": {
+        "role": "secondary",
+        "displayName": "Broadcast Green",
+        "canonical": "#16c172",
+        "tonalRamp": [
+          "#04220f",
+          "#0b7a47",
+          "#119a5b",
+          "#16c172",
+          "#5fd69e",
+          "#9fe5c4",
+          "#bfe9d4",
+          "#e3f7ee"
+        ]
+      },
+      "live-ink": {
+        "role": "secondary",
+        "displayName": "Live Ink",
+        "canonical": "#0b7a47"
+      },
+      "live-deep": {
+        "role": "secondary",
+        "displayName": "Live Deep",
+        "canonical": "#04220f"
+      },
+      "live-tint": {
+        "role": "secondary",
+        "displayName": "Live Tint",
+        "canonical": "#e3f7ee"
+      },
+      "live-tint-border": {
+        "role": "secondary",
+        "displayName": "Live Tint Border",
+        "canonical": "#bfe9d4"
+      },
+      "amber": {
+        "role": "tertiary",
+        "displayName": "Pressure Amber",
+        "canonical": "#ffb020",
+        "tonalRamp": [
+          "#3a2600",
+          "#8a5a00",
+          "#c98500",
+          "#ffb020",
+          "#ffc95e",
+          "#ffdc96",
+          "#f3dfb0",
+          "#fff4dd"
+        ]
+      },
+      "amber-ink": {
+        "role": "tertiary",
+        "displayName": "Amber Ink",
+        "canonical": "#8a5a00"
+      },
+      "amber-deep": {
+        "role": "tertiary",
+        "displayName": "Amber Deep",
+        "canonical": "#3a2600"
+      },
+      "amber-tint": {
+        "role": "tertiary",
+        "displayName": "Amber Tint",
+        "canonical": "#fff4dd"
+      },
+      "amber-tint-border": {
+        "role": "tertiary",
+        "displayName": "Amber Tint Border",
+        "canonical": "#f3dfb0"
+      },
+      "red": {
+        "role": "tertiary",
+        "displayName": "Final-Whistle Red",
+        "canonical": "#e5484d",
+        "tonalRamp": [
+          "#4a0c0f",
+          "#b4232a",
+          "#cf3439",
+          "#e5484d",
+          "#ff8a8d",
+          "#f6b3b5",
+          "#f6cfd0",
+          "#fdecec"
+        ]
+      },
+      "red-ink": {
+        "role": "tertiary",
+        "displayName": "Red Ink",
+        "canonical": "#b4232a"
+      },
+      "red-tint": {
+        "role": "tertiary",
+        "displayName": "Red Tint",
+        "canonical": "#fdecec"
+      },
+      "red-tint-border": {
+        "role": "tertiary",
+        "displayName": "Red Tint Border",
+        "canonical": "#f6cfd0"
+      },
+      "live-hover": {
+        "role": "secondary",
+        "displayName": "Go Hover Green",
+        "canonical": "#2fd486"
+      },
+      "chat-wall": {
+        "role": "neutral",
+        "displayName": "Chat Wall",
+        "canonical": "#8fa1b6",
+        "tonalRamp": [
+          "#1f2731",
+          "#36414f",
+          "#4f5d6e",
+          "#6a7b8f",
+          "#8fa1b6",
+          "#adbbcb",
+          "#cbd5df",
+          "#e8edf2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "auth-title": {
+        "displayName": "Auth Title",
+        "purpose": "Sign-in form heading."
+      },
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "The single h1 in the 64px top bar."
+      },
+      "panel-title": {
+        "displayName": "Panel Title",
+        "purpose": "h2 in a panel head."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All running UI text, nav, cells, notices."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, legends, stat labels, table headers."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Hints, panel sub-lines, nav group labels, pills, tags."
+      },
+      "num-stat": {
+        "displayName": "Stat Numeral",
+        "purpose": "Stat strip values (Kanit tabular)."
+      },
+      "num-clock-header": {
+        "displayName": "Header Clock",
+        "purpose": "Days clock in the header scorebug; 30px under 768px."
+      },
+      "num-clock-chip": {
+        "displayName": "Chip Clock",
+        "purpose": "Days clock in the top-bar scorebug chip."
+      },
+      "num-plan-code": {
+        "displayName": "Plan Code",
+        "purpose": "Uppercase plan code in the scorebug (22/14/12px by size)."
+      },
+      "num-cell": {
+        "displayName": "Numeric Cell",
+        "purpose": "Numbers in tables, meters, timelines."
+      },
+      "home-display": {
+        "displayName": "Home Display",
+        "purpose": "The single h1 on /; one phrase may be live green."
+      },
+      "home-section": {
+        "displayName": "Home Section",
+        "purpose": "Section h2 on / after the day."
+      },
+      "home-moment-title": {
+        "displayName": "Moment Title",
+        "purpose": "h2 of each hour in the day."
+      },
+      "home-lede": {
+        "displayName": "Home Lede",
+        "purpose": "Lede under the h1; 17px under 860px."
+      },
+      "home-body": {
+        "displayName": "Home Body",
+        "purpose": "Moment bodies and section ledes on /."
+      },
+      "num-home-clock": {
+        "displayName": "Home Clock",
+        "purpose": "Live hero clock and closing clock (Kanit)."
+      },
+      "num-moment-hour": {
+        "displayName": "Moment Hour",
+        "purpose": "Display-size hour above each moment heading; green when active."
+      },
+      "num-rail": {
+        "displayName": "Rail Numeral",
+        "purpose": "Rail stop hours and the needle readout."
+      }
+    },
+    "shadows": [
+      {
+        "name": "overlay",
+        "value": "0 8px 24px rgba(14, 26, 43, 0.14)",
+        "purpose": "antd dropdowns, popovers and floating overlays only. Panels, buttons and the scorebug carry no shadow."
+      },
+      {
+        "name": "field-lift",
+        "value": "0 1px 2px rgba(14, 26, 43, 0.1), 0 2px 6px -1px rgba(14, 26, 43, 0.08)",
+        "purpose": "The one resting shadow in the panels: inputs, selects, pickers and number fields (--field-shadow, front_line-bot/src/ui/fields.css). Disabled fields drop it."
+      },
+      {
+        "name": "field-lift-hover",
+        "value": "0 1px 3px rgba(14, 26, 43, 0.14), 0 4px 10px -2px rgba(14, 26, 43, 0.12)",
+        "purpose": "Field lift one step stronger on hover (--field-shadow-hover)."
+      },
+      {
+        "name": "field-focus-ring",
+        "value": "0 0 0 1px #fff, 0 0 0 3px #16c172",
+        "purpose": "Focus on a field: 2px green ring at 1px offset over the lift; error fields use rgba(229, 72, 77, 0.55). Focus outranks hover."
+      },
+      {
+        "name": "scrim",
+        "value": "rgba(14, 26, 43, 0.45)",
+        "purpose": "Background scrim behind the off-canvas rail under 1024px."
+      }
+    ],
+    "motion": [
+      {
+        "name": "cut",
+        "value": "120ms steps(2, end)",
+        "purpose": "Every state change: nav fill, clock tone, meter width/colour, option selection. A cut, not a fade."
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Off-canvas rail slide (200ms) only."
+      },
+      {
+        "name": "antd-durations",
+        "value": "80ms / 120ms / 200ms",
+        "purpose": "antd motionDurationFast / Mid / Slow."
+      },
+      {
+        "name": "home-scroll-ease",
+        "value": "160-240ms var(--ease-out)",
+        "purpose": "On /: needle top (160ms), moment opacity (240ms), hero clock dim (200ms), button colour (140ms). Colour/tone changes still use --cut."
+      },
+      {
+        "name": "chat-in",
+        "value": "380ms var(--ease-out), 140ms stagger, rise 10px",
+        "purpose": "Newest hour of chat entering the phone. Off under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "chip-limits",
+        "value": "1279px",
+        "purpose": "Below: top-bar chip shows only the worst amber/red limit."
+      },
+      {
+        "name": "grid-main",
+        "value": "1199px",
+        "purpose": "Below: main + 360px side column collapses to one column."
+      },
+      {
+        "name": "rail",
+        "value": "1023px",
+        "purpose": "Below: rail becomes off-canvas drawer with burger."
+      },
+      {
+        "name": "auth",
+        "value": "479px",
+        "purpose": "Below: the sign-in card tightens its padding and page margins."
+      },
+      {
+        "name": "compact",
+        "value": "767px",
+        "purpose": "Below: 2x2 stat strip, compact header scorebug, plan cards, compact customer table, 8px legacy padding."
+      },
+      {
+        "name": "chip-strip",
+        "value": "599px",
+        "purpose": "Below: top-bar chip limit strip hidden entirely."
+      },
+      {
+        "name": "home-day",
+        "value": "1239px",
+        "purpose": "/ : narrower rail (190px) and phone (372px) columns, 40px padding."
+      },
+      {
+        "name": "home-stack",
+        "value": "1079px",
+        "purpose": "/ : day becomes one column, rail and phone removed, per-moment chats and the day strip appear; setup/plan grids stack."
+      },
+      {
+        "name": "home-compact",
+        "value": "859px",
+        "purpose": "/ : 64px nav, links hidden, 20px padding, 80px sections, steps stack, full-width actions."
+      }
+    ],
+    "constraints": [
+      "World is scoped: useLbWorld() loads tokens.css/panel.css and sets html.lb-world while /, /admin or /login is mounted. Panel roots carry .lb-app; the home root carries .hp. The App.css html:not(.lb-world) Sarabun rules are legacy scoping for routes that do not call useLbWorld().",
+      "Tailwind preflight is global for the public site and clears button backgrounds; tokens.css restores antd primary/default/danger/disabled buttons, switches, language buttons and the burger under html.lb-world.",
+      "LINE Flex message output, the webhook and the data Flex builders read are out of scope and must not change.",
+      "Legacy feature screens (Flex look, games, promotions, keywords, broadcast, providers, Flex buttons, LINE channels, admin accounts) render old styling inside .lb-legacy panels and do not yet conform (Phase 2).",
+      "Home Flex replicas (FlexCards.jsx) copy the backend's bubble anatomy; their colours are bot output, not system tokens."
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Navy filled antd primary button; one per panel or drawer footer.",
+      "html": "<button class=\"ds-btn-primary\">ต่ออายุ</button>",
+      "css": ".ds-btn-primary { font-family: \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif; font-size: 14px; font-weight: 600; height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: #0e1a2b; color: #fff; cursor: pointer; transition: background 120ms steps(2, end); } .ds-btn-primary:hover { background: #2a3b53; } .ds-btn-primary:focus-visible { outline: 2px solid #16c172; outline-offset: 2px; }"
+    },
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "White outlined secondary action.",
+      "html": "<button class=\"ds-btn-default\">แก้ไข</button>",
+      "css": ".ds-btn-default { font-family: \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif; font-size: 14px; font-weight: 600; height: 40px; padding: 0 16px; border: 1px solid #dde3ea; border-radius: 8px; background: #fff; color: #0e1a2b; cursor: pointer; transition: border-color 120ms steps(2, end); } .ds-btn-default:hover { border-color: #0e1a2b; } .ds-btn-default:focus-visible { outline: 2px solid #16c172; outline-offset: 2px; }"
+    },
+    {
+      "name": "Scorebug (chip)",
+      "kind": "custom",
+      "refersTo": "scorebug-chip",
+      "description": "Plan code, days clock, limit strip. Top-bar size; same anatomy as header and row.",
+      "html": "<div class=\"ds-bug\" role=\"status\"><div class=\"ds-bug-plan\">BASIC</div><div class=\"ds-bug-clock\">30<small>วัน</small></div><div class=\"ds-bug-lims\"><span>โปร <b>2/5</b></span><span class=\"amber\">คีย์เวิร์ด <b>8/10</b></span></div></div>",
+      "css": ".ds-bug { display: inline-flex; align-items: stretch; height: 40px; border: 1px solid #dde3ea; border-radius: 6px; overflow: hidden; background: #f6f8fa; font-family: \"Kanit\", \"Anuphan\", system-ui, sans-serif; font-variant-numeric: tabular-nums; line-height: 1; } .ds-bug-plan { display: flex; align-items: center; padding: 0 12px; background: #0e1a2b; color: #fff; font-weight: 700; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; } .ds-bug-clock { display: flex; align-items: center; gap: 5px; padding: 0 12px; min-width: 74px; justify-content: center; background: #16c172; color: #04220f; font-weight: 700; font-size: 18px; transition: background 120ms steps(2, end); } .ds-bug-clock small { font-family: \"Anuphan\", sans-serif; font-weight: 500; font-size: 12px; } .ds-bug-lims { display: flex; align-items: center; gap: 14px; padding: 0 14px; font-size: 13px; font-weight: 500; color: #3b4d64; } .ds-bug-lims b { color: #0e1a2b; font-weight: 600; } .ds-bug-lims .amber b { color: #8a5a00; }"
+    },
+    {
+      "name": "Rail Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Navy rail items; active is a fill with a green icon, never a side bar.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-nav-item is-active\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><path d=\"M2 14h12M4 11V7M8 11V3M12 11V9\"/></svg><span>ภาพรวม</span></a><div class=\"ds-nav-group\">เนื้อหาบอท</div><a class=\"ds-nav-item\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M8 5v3l2 1\"/></svg><span>ค่ายเกม &amp; เวลา</span></a><a class=\"ds-nav-item\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><rect x=\"2\" y=\"6\" width=\"12\" height=\"8\" rx=\"1\"/><path d=\"M8 6v8M2 9h12\"/></svg><span>โปรโมชั่น</span><span class=\"ds-nav-lock\">ไม่รวมในแพ็ก</span></a></nav>",
+      "css": ".ds-rail { width: 232px; background: #0e1a2b; padding: 18px 12px; display: flex; flex-direction: column; gap: 2px; font-family: \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif; } .ds-nav-group { font-size: 12px; color: #8193a8; padding: 18px 12px 6px; } .ds-nav-item { display: flex; align-items: center; gap: 11px; height: 40px; padding: 0 12px; border-radius: 8px; color: #c9d3df; text-decoration: none; font-size: 14px; transition: background 120ms steps(2, end), color 120ms steps(2, end); } .ds-nav-item svg { color: #8193a8; } .ds-nav-item:hover { background: #142338; color: #fff; } .ds-nav-item.is-active { background: #1b2a40; color: #fff; } .ds-nav-item.is-active svg { color: #16c172; } .ds-nav-item:focus-visible { outline: 2px solid #16c172; outline-offset: 2px; } .ds-nav-lock { margin-left: auto; font-size: 11px; color: #8193a8; border: 1px solid #2a3b53; border-radius: 99px; padding: 0 8px; line-height: 18px; white-space: nowrap; }"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "White working surface with hairline border, 10px radius, no shadow.",
+      "html": "<section class=\"ds-panel\"><div class=\"ds-panel-head\"><div><h2>รอบแพ็กเกจปัจจุบัน</h2><p>Basic · 30 วัน</p></div></div><div class=\"ds-panel-body\">เนื้อหา</div></section>",
+      "css": ".ds-panel { background: #fff; border: 1px solid #dde3ea; border-radius: 10px; font-family: \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif; font-size: 14px; color: #0e1a2b; } .ds-panel-head { padding: 18px 20px 0; } .ds-panel-head h2 { font-size: 15px; font-weight: 600; margin: 0; } .ds-panel-head p { font-size: 12px; color: #5b6b81; margin: 0; } .ds-panel-body { padding: 16px 20px 20px; }"
+    },
+    {
+      "name": "Limit Meter",
+      "kind": "custom",
+      "refersTo": "meter-fill",
+      "description": "Usage against a limit on the shared severity ramp; amber shown.",
+      "html": "<div class=\"ds-meter\"><div class=\"ds-meter-top\"><span>คีย์เวิร์ด</span><span class=\"ds-num\">8 / 10</span></div><div class=\"ds-meter-track\" role=\"meter\" aria-valuenow=\"8\" aria-valuemin=\"0\" aria-valuemax=\"10\"><div class=\"ds-meter-fill\" style=\"width:80%\"></div></div></div>",
+      "css": ".ds-meter { font-family: \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif; font-size: 14px; color: #0e1a2b; width: 320px; } .ds-meter-top { display: flex; justify-content: space-between; margin-bottom: 7px; } .ds-num { font-family: \"Kanit\", sans-serif; font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 600; color: #8a5a00; } .ds-meter-track { height: 8px; border-radius: 4px; background: #edf0f4; overflow: hidden; } .ds-meter-fill { height: 100%; border-radius: 4px; background: #ffb020; transition: width 120ms steps(2, end), background 120ms steps(2, end); }"
+    },
+    {
+      "name": "Notice Strip",
+      "kind": "custom",
+      "refersTo": "notice-amber",
+      "description": "Full-width strip under the top bar for expiring, limit-full (amber) or expired (red).",
+      "html": "<div class=\"ds-notice\" role=\"status\"><span>แพ็กเกจจะหมดอายุใน 5 วัน</span><a href=\"#\">ดูวิธีต่ออายุ</a></div>",
+      "css": ".ds-notice { display: flex; align-items: center; gap: 12px; padding: 10px 28px; font-family: \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif; font-size: 14px; background: #fff4dd; color: #8a5a00; border-bottom: 1px solid #f3dfb0; } .ds-notice a { margin-left: auto; font-weight: 600; color: inherit; text-underline-offset: 3px; } .ds-notice a:focus-visible { outline: 2px solid #16c172; outline-offset: 2px; }"
+    },
+    {
+      "name": "Tag",
+      "kind": "chip",
+      "refersTo": "tag-live",
+      "description": "22px status pill; neutral, live, amber, red variants.",
+      "html": "<span class=\"ds-tag\">BASIC</span> <span class=\"ds-tag ds-tag--live\">แพ็กของคุณ</span> <span class=\"ds-tag ds-tag--red\">ปิดใช้งาน</span>",
+      "css": ".ds-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 99px; font-family: \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif; font-size: 12px; font-weight: 500; background: #f6f8fa; border: 1px solid #dde3ea; color: #3b4d64; } .ds-tag--live { background: #e3f7ee; border-color: #bfe9d4; color: #0b7a47; } .ds-tag--red { background: #fdecec; border-color: #f6cfd0; color: #b4232a; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled antd input: rail-muted edge (3.1:1), ink-400 placeholder (5.4:1), the field lift, navy edge with green ring on focus. Typing-only, so no cap.",
+      "html": "<label class=\"ds-field\"><span>ชื่อเว็บ</span><input class=\"ds-input\" type=\"text\" placeholder=\"เช่น MEL-X\" /></label>",
+      "css": ".ds-field { display: block; font-family: \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif; width: 320px; } .ds-field > span { display: block; font-size: 13px; font-weight: 500; color: #3b4d64; margin-bottom: 6px; } .ds-input { width: 100%; height: 44px; padding: 0 12px; font: inherit; font-size: 14px; color: #0e1a2b; background: #fff; border: 1px solid #8193a8; border-radius: 8px; box-shadow: 0 1px 2px rgba(14, 26, 43, 0.1), 0 2px 6px -1px rgba(14, 26, 43, 0.08); transition: border-color 120ms steps(2, end), box-shadow 120ms steps(2, end); } .ds-input::placeholder { color: #5b6b81; } .ds-input:hover { border-color: #3b4d64; box-shadow: 0 1px 3px rgba(14, 26, 43, 0.14), 0 4px 10px -2px rgba(14, 26, 43, 0.12); } .ds-input:focus-visible { outline: none; border-color: #0e1a2b; box-shadow: 0 0 0 1px #fff, 0 0 0 3px #16c172, 0 1px 2px rgba(14, 26, 43, 0.1), 0 2px 6px -1px rgba(14, 26, 43, 0.08); }"
+    },
+    {
+      "name": "Select with cap",
+      "kind": "input",
+      "refersTo": "input-cap",
+      "description": "antd Select: same edge and lift as the text field, plus a 40px surface-sunk cap with a hairline divider and an ink-900 chevron that says \"this opens a list\". Date/time pickers carry a calendar or clock in the same cap; numbers carry their unit.",
+      "html": "<label class=\"ds-sfield\"><span>ภาษา</span><button type=\"button\" class=\"ds-select\" aria-haspopup=\"listbox\"><span class=\"ds-select-v\">English</span><span class=\"ds-select-cap\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 6l4 4 4-4\"/></svg></span></button></label>",
+      "css": ".ds-sfield { display: block; font-family: \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif; width: 320px; } .ds-sfield > span { display: block; font-size: 13px; font-weight: 500; color: #3b4d64; margin-bottom: 6px; } .ds-select { display: flex; align-items: stretch; width: 100%; height: 40px; padding: 0; font: inherit; font-size: 14px; color: #0e1a2b; text-align: left; background: #fff; border: 1px solid #8193a8; border-radius: 8px; overflow: hidden; cursor: pointer; box-shadow: 0 1px 2px rgba(14, 26, 43, 0.1), 0 2px 6px -1px rgba(14, 26, 43, 0.08); transition: border-color 120ms steps(2, end), box-shadow 120ms steps(2, end); } .ds-select-v { flex: 1; display: flex; align-items: center; padding: 0 12px; } .ds-select-cap { display: flex; align-items: center; justify-content: center; width: 40px; background: #f6f8fa; border-left: 1px solid #dde3ea; color: #0e1a2b; } .ds-select:hover { border-color: #3b4d64; box-shadow: 0 1px 3px rgba(14, 26, 43, 0.14), 0 4px 10px -2px rgba(14, 26, 43, 0.12); } .ds-select:focus-visible { outline: none; border-color: #0e1a2b; box-shadow: 0 0 0 1px #fff, 0 0 0 3px #16c172, 0 1px 2px rgba(14, 26, 43, 0.1), 0 2px 6px -1px rgba(14, 26, 43, 0.08); }"
+    },
+    {
+      "name": "Home Go Button",
+      "kind": "button",
+      "refersTo": "home-button-go",
+      "description": "Green go action on the navy field of / (add LINE), paired with an outline sign-in.",
+      "html": "<div class=\"ds-hp-actions\"><a class=\"ds-hp-btn ds-hp-go\" href=\"#\">แอด LINE สอบถาม</a><a class=\"ds-hp-btn ds-hp-out\" href=\"#\">เข้าสู่ระบบลูกค้า</a></div>",
+      "css": ".ds-hp-actions { display: flex; gap: 12px; padding: 24px; background: #0e1a2b; } .ds-hp-btn { display: inline-flex; align-items: center; height: 52px; padding: 0 24px; border-radius: 10px; font-family: \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif; font-size: 16px; font-weight: 600; white-space: nowrap; text-decoration: none; transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1), border-color 140ms cubic-bezier(0.16, 1, 0.3, 1), transform 140ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-hp-btn:active { transform: translateY(1px); } .ds-hp-btn:focus-visible { outline: 2px solid #16c172; outline-offset: 3px; } .ds-hp-go { background: #16c172; color: #04220f; } .ds-hp-go:hover { background: #2fd486; } .ds-hp-out { border: 1px solid #3b4d64; color: #fff; } .ds-hp-out:hover { border-color: #8193a8; background: rgba(255,255,255,0.05); }"
+    },
+    {
+      "name": "Day Rail",
+      "kind": "custom",
+      "refersTo": "day-rail",
+      "description": "06:00-to-06:00 rail with labelled moment stops and the scroll-linked green needle.",
+      "html": "<nav class=\"ds-rail-day\"><div class=\"ds-rail-track\"><a class=\"ds-stop\" style=\"top:11%\" href=\"#\"><em>08:00</em><i></i><span>การ์ดเกม</span></a><a class=\"ds-stop is-on\" style=\"top:25%\" href=\"#\"><em>12:00</em><i></i><span>บรอดแคสต์</span></a><a class=\"ds-stop\" style=\"top:37.5%\" href=\"#\"><em>15:00</em><i></i><span>ตัวเลขชุดบ่าย</span></a><span class=\"ds-needle\" style=\"top:29%\"><b>13:02</b></span></div></nav>",
+      "css": ".ds-rail-day { width: 200px; height: 360px; padding: 24px 0; background: #0e1a2b; font-family: \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif; } .ds-rail-track { position: relative; height: 100%; } .ds-rail-track::before { content: \"\"; position: absolute; left: 68px; top: 0; bottom: 0; width: 2px; background: #1b2a40; } .ds-stop { position: absolute; left: 0; right: 0; height: 24px; margin-top: -12px; display: flex; align-items: center; color: #8193a8; text-decoration: none; } .ds-stop em { width: 52px; text-align: right; font-style: normal; font-family: \"Kanit\", sans-serif; font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 500; } .ds-stop i { flex: none; width: 12px; height: 12px; margin-left: 10px; border-radius: 50%; background: #2a3b53; border: 2px solid #0e1a2b; } .ds-stop span { margin-left: 12px; font-size: 13px; white-space: nowrap; } .ds-stop:hover, .ds-stop.is-on { color: #fff; } .ds-stop:focus-visible { outline: 2px solid #16c172; outline-offset: 3px; } .ds-stop.is-on i { background: #16c172; outline: 2px solid rgba(22,193,114,0.35); outline-offset: 2px; } .ds-needle { position: absolute; z-index: 2; left: 56px; width: 26px; height: 2px; margin-top: -1px; background: #16c172; transition: top 160ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-needle b { position: absolute; right: 30px; top: -11px; padding: 2px 7px; border-radius: 6px; background: #16c172; color: #04220f; font-family: \"Kanit\", sans-serif; font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 600; line-height: 18px; }"
+    },
+    {
+      "name": "Chat Frame",
+      "kind": "custom",
+      "refersTo": "chat-screen",
+      "description": "LINE chat on the chat wall: bar, member and bot bubbles, stamp.",
+      "html": "<div class=\"ds-chat\"><div class=\"ds-chat-bar\"><span class=\"ds-av\">W</span><b>เว็บของคุณ</b></div><div class=\"ds-chat-log\"><div class=\"ds-row is-me\"><span class=\"ds-time\">02:07</span><p class=\"ds-me\">สมัครยังไง</p></div><div class=\"ds-row\"><span class=\"ds-av\">W</span><p class=\"ds-bot\">กดปุ่ม “สมัครสมาชิก” ในการ์ดแรก แล้วกรอกข้อมูลตามหน้าเว็บ</p></div><div class=\"ds-stamp\">สมาชิกแตะค่าย NOVA</div></div></div>",
+      "css": ".ds-chat { width: 340px; border-radius: 18px; overflow: hidden; border: 1px solid #2a3b53; background: #8fa1b6; font-family: \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif; } .ds-chat-bar { height: 54px; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: #1b2a40; color: #fff; font-size: 15px; } .ds-chat-log { padding: 14px 12px 18px; display: flex; flex-direction: column; gap: 10px; } .ds-row { display: flex; align-items: flex-end; gap: 6px; } .ds-row.is-me { justify-content: flex-end; } .ds-av { flex: none; align-self: flex-start; width: 28px; height: 28px; border-radius: 50%; background: #fff; color: #5b2bd1; display: grid; place-items: center; font-family: \"Kanit\", sans-serif; font-weight: 700; font-size: 13px; } .ds-chat-bar .ds-av { align-self: center; } .ds-me { margin: 0; background: #e3f7ee; color: #0e1a2b; border-radius: 16px 16px 4px 16px; padding: 7px 13px; font-size: 14px; line-height: 1.45; } .ds-bot { margin: 0; background: #fff; color: #0e1a2b; border-radius: 4px 16px 16px 16px; padding: 9px 13px; font-size: 14px; line-height: 1.5; max-width: 236px; } .ds-time { font-family: \"Kanit\", sans-serif; font-size: 10px; color: #f3f6f9; } .ds-stamp { align-self: center; background: rgba(14,26,43,0.38); color: #fff; font-size: 11px; padding: 3px 11px; border-radius: 99px; }"
+    },
+    {
+      "name": "Flex Game Card (replica)",
+      "kind": "card",
+      "refersTo": "chat-screen",
+      "description": "Replica of the bot game bubble; all sizes in em off --bw.",
+      "html": "<div class=\"ds-fx\"><div class=\"ds-fx-hero\"></div><div class=\"ds-fx-body\"><div class=\"ds-fx-head\"><span class=\"ds-fx-prov\">NOVA</span><div><small>อัตราชนะเกม</small><b>ป่ามรกต</b></div></div><div class=\"ds-fx-bar\"><span style=\"width:86%\"><em>86%</em></span></div><div class=\"ds-fx-stats\"><span><small>ชนะ</small><b>86%</b></span><span><small>ฟรีสปิน</small><b>42%</b></span><span><small>คูณ</small><b>x25</b></span></div></div></div>",
+      "css": ".ds-fx { --bw: 240px; width: var(--bw); font-size: calc(var(--bw) / 20); border-radius: 1.15em; overflow: hidden; color: #fff; font-family: \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif; line-height: 1.35; } .ds-fx-hero { aspect-ratio: 16 / 9; background: #1f6b52; } .ds-fx-body { background: #0f4d3c; padding: 1.1em 1.6em 1.2em; display: flex; flex-direction: column; gap: 0.75em; } .ds-fx-head { display: flex; align-items: center; gap: 0.75em; } .ds-fx-head small { display: block; font-size: 0.68em; font-weight: 600; } .ds-fx-head b { display: block; font-size: 1.1em; font-weight: 600; } .ds-fx-prov { flex: none; width: 3.4em; height: 3.4em; border-radius: 0.55em; display: grid; place-items: center; background: #f2c14e; color: #3a2500; font-family: \"Kanit\", sans-serif; font-weight: 700; font-size: 0.8em; } .ds-fx-bar { height: 1.65em; border-radius: 1em; background: #e0e0e0; overflow: hidden; } .ds-fx-bar span { position: relative; display: block; height: 100%; border-radius: 1em; background: linear-gradient(90deg, #ff9500, #ffdd55); } .ds-fx-bar em { position: absolute; right: 0.6em; top: 50%; transform: translateY(-50%); font-style: normal; font-family: \"Kanit\", sans-serif; font-weight: 700; font-size: 0.78em; color: #000; } .ds-fx-stats { display: grid; grid-template-columns: repeat(3, 1fr); } .ds-fx-stats span { display: flex; flex-direction: column; } .ds-fx-stats span:nth-child(2) { align-items: center; } .ds-fx-stats span:nth-child(3) { align-items: flex-end; } .ds-fx-stats small { font-size: 0.64em; color: #dbdbdb; } .ds-fx-stats b { font-family: \"Kanit\", sans-serif; font-weight: 600; font-size: 0.92em; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Live Match Broadcast",
+    "overview": "Every customer account is a live match on air. The panels at `/admin` (operator) and `/login` (customer) share one shell and one world: a night-match navy rail beside a cool pitch-side ground, white working surfaces with hairline borders, and a broadcast scorebug that always shows plan, days left and limit usage. Numbers are the main voice of the screen and are always set in Kanit tabular figures; all UI text is Anuphan. Colour is functional: green means live and on time, amber and red appear only for limit pressure and expiry.\n\nDensity is that of an operating tool: 14px body, 40px controls, 20px gaps between panels, tables with tabular numerals. Surfaces are flat and separated by 1px lines, not shadows. State changes cut in one short step (120ms, two steps) instead of fading, like a broadcast graphic switching.\n\nThe public home page at `/` is the same world turned outward and into daylight: one day of the bot's life on a white page under a navy nav. A 24-hour rail with labelled moment stops and a scroll-linked green needle sits between the copy and a pinned phone whose LINE chat shows what the bot sends at that hour, using replicas of the real Flex bubbles. Below the day, sections alternate light grounds (white day, ground setup, live-tint plan, ground steps, live-tint close) and only the nav, the phone strip under it, the footer and the objects (phone, setup control bar, plan block) stay navy. The scale is larger and calmer than the panels (16 to 19px reading text, 52px actions, 120px section padding), but the palette, faces, radii, hairlines and flatness are the panels'.\n\nThe world is scoped. It applies while `/`, `/admin` or `/login` is mounted: `useLbWorld()` (`front_line-bot/src/ui/useLbWorld.js`) loads `front_line-bot/src/ui/tokens.css` and `front_line-bot/src/ui/panel.css` and sets `html.lb-world`, so antd portals inherit Anuphan/Kanit and the ground. Panel shell and auth roots carry `.lb-app`; the home page root carries `.hp` and sets the body to white through `html.lb-world:has(.hp)`. The `App.css` rules on `html:not(.lb-world)` that force Sarabun are legacy scoping: they still exist and still style any route that does not call `useLbWorld()`, but no surface in this system renders under them. The LINE Flex messages the bot sends are outside this system; nothing here may change Flex output, the webhook, or the data the Flex builders read. The home page's Flex replicas copy that output; they do not define it.",
+    "keyCharacteristics": [
+      "One scorebug anatomy (plan code, days clock, limit strip) at three sizes: top-bar chip, overview header, admin table row.",
+      "One severity ramp for every limit and every clock; no other use of amber or red.",
+      "Kanit tabular numerals for every count, date, price and clock; Anuphan for words.",
+      "Navy rail, cool grey ground, white panels, 1px hairlines, 6/8/10px radii, no decorative shadow.",
+      "Thai first, English mirror, plain words, CE dates (\"14 ธ.ค. 2026\").",
+      "On `/`, time is the organising device: a 06:00-to-06:00 day rail, a live Kanit clock reading the visitor's own time, and a phone chat that cuts to each hour."
+    ],
+    "rules": [
+      {
+        "name": "The Severity Ramp Rule",
+        "body": "Every limit uses `limitTone(used, limit)` from `front_line-bot/src/ui/format.js` (the home page's demo scorebug included): under 70% neutral (navy/ink), 70 to 99% amber, 100% red, limit 0 means the feature is off (dashed track, \"not in plan\" copy). Every days clock uses `clockTone(daysLeft, expired)`: green above 7 days, amber at 7 or fewer, red when expired. Do not add thresholds or tones per screen.",
+        "section": "colors"
+      },
+      {
+        "name": "The Reserved Warning Rule",
+        "body": "Amber and red appear only for limit pressure, expiry, disabled accounts, errors and destructive actions. Never as decoration, category colour or chart series.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Green Rule",
+        "body": "Broadcast green means live/active/on time. It is not a generic success or accent colour for buttons; primary actions in the panels are navy. The one exception is the public page's go action (\"ติดต่อเรา\" / \"ติดต่อสอบถาม\"), kept from the navy-field version for recognition: it is green with live-deep text in the nav, hero and close, and green on `/` otherwise marks only live time (the emphasised phrase in the hero headline, the active moment hour, the closing clock, the rail needle and active stop, the strip readout; the logo is drawn in this same green).",
+        "section": "colors"
+      },
+      {
+        "name": "The Single Numeric Voice Rule",
+        "body": "Any count, price, date, percentage or clock is Kanit with tabular figures: wrap it in `.num` (or use `.lb-table`, whose cells default to Kanit). Words stay Anuphan, including the first column of tables and the unit inside the clock (`<small>วัน</small>`).",
+        "section": "typography"
+      },
+      {
+        "name": "The Plain Heading Rule",
+        "body": "A heading is the first text in its block. No eyebrow, kicker or overline above page, panel, auth or section headings. On `/` a moment's hour and the closing clock stand above their headings; they are display-size clock readings (56px and up), the data the section is about, not labels, and nothing smaller may take that position.",
+        "section": "typography"
+      },
+      {
+        "name": "The Unbroken Loanword Rule",
+        "body": "Thai has no spaces, and the browser's line breaker does not know transliterated loanwords. On `/`, บรอดแคสต์, โปรโมชั่น, คีย์เวิร์ด, แพ็กเกจ and แอดมิน never split across lines: dynamic copy passes through `nb()` in `MainWebsite.jsx`, which wraps them in `.nw` (`white-space: nowrap`); hand-written JSX wraps them in `<span className=\"nw\">` directly. Add a word to the `LOANWORDS` pattern when new copy introduces one.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline Rule",
+        "body": "Separate surfaces with a 1px `line`/`line-soft` border or a tone change, never a shadow. Overlays are the only lifted layer, plus the field lift on form fields.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** show plan, days left and limits with the `Scorebug` component at the size the context needs (chip, header, row); never rebuild its parts by hand.",
+      "**Do** derive every limit and clock colour from `limitTone` and `clockTone` (<70% neutral, 70 to 99% amber, 100% red, 0 off; clock green >7 days, amber ≤7, red expired).",
+      "**Do** set every number, date and price in Kanit tabular figures via `.num` or `.lb-table`, and keep words in Anuphan.",
+      "**Do** build new screens from `AppShell`, `Panel`, `Notice`, `LimitMeter`, `MatchClock`, tags and the antd theme, with 20px gaps on the grey ground.",
+      "**Do** keep `.lb-app` on new panel roots and call `useLbWorld()` in panel entry points so portals get the panel font.",
+      "**Do** restore any filled antd control wiped by Tailwind preflight in `tokens.css` under `html.lb-world`.",
+      "**Do** cut state changes with `--cut` (120ms, 2 steps).",
+      "**Do** write Thai first with an English mirror, and format dates as CE (\"14 ธ.ค. 2026\").",
+      "**Do** cover loading, empty, error, expired, locked and limit-full states on every new data screen.",
+      "**Do** call `useLbWorld()` on any new public surface and scope its rules under its own root class, as the home page does with `.hp`.",
+      "**Do** tell the product through time on `/`: hours in Kanit, positioned on the 06:00-to-06:00 rail, with the phone showing what the bot sends at that hour.",
+      "**Do** show bot output only through the Flex replicas in `FlexCards.jsx`, sized by `--bw`, and keep them matching what the backend builds.",
+      "**Do** pass Thai copy containing loanwords through `nb()` or wrap the word in `.nw`.",
+      "**Do** keep public sections on light grounds (white, ground, live-tint, ground, white, live-tint) under a navy nav and above a navy footer, opening each with a plain heading; navy inside the page belongs to objects only."
+    ],
+    "donts": [
+      "**Don't** put an eyebrow, kicker or overline label above any heading.",
+      "**Don't** mark state with a one-sided border or inset stripe on a rounded box; the active nav item is a fill.",
+      "**Don't** use gradient text, hard offset shadows, or decorative shadows on panels and buttons.",
+      "**Don't** use emoji as icons; use `@ant-design/icons` outlined icons.",
+      "**Don't** use amber or red for anything other than pressure, expiry, disabled, error or destructive actions, and don't use green as a generic accent or button colour; the public page's go action (\"ติดต่อเรา\" / \"ติดต่อสอบถาม\") is the only green button.",
+      "**Don't** fade or ease state changes over long durations.",
+      "**Don't** write unscoped world selectors: panel rules stay under `.lb-app` / `html.lb-world`, home rules under `.hp`. Don't remove the `html:not(.lb-world)` Sarabun rules in `App.css`; they are legacy scoping for any route that does not call `useLbWorld()`.",
+      "**Don't** reuse the Flex replicas' colours (theme swatches, provider tiles, HOT red, orange win bar) in interface chrome; they are bot output.",
+      "**Don't** put a small label, kicker or step tag above a public heading; only a display-size clock reading may stand there.",
+      "**Don't** change LINE Flex message output, the webhook, or the data the Flex builders read when restyling feature screens.",
+      "**Don't** treat the legacy feature screens' styling as reference for new work."
+    ]
+  }
+}

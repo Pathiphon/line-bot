@@ -1,0 +1,155 @@
+/* Live Match Broadcast: the panel world shared by /admin and /login. */
+@import "@fontsource/anuphan/thai-400.css";
+@import "@fontsource/anuphan/thai-500.css";
+@import "@fontsource/anuphan/thai-600.css";
+@import "@fontsource/anuphan/latin-400.css";
+@import "@fontsource/anuphan/latin-500.css";
+@import "@fontsource/anuphan/latin-600.css";
+@import "@fontsource/kanit/thai-500.css";
+@import "@fontsource/kanit/thai-600.css";
+@import "@fontsource/kanit/latin-500.css";
+@import "@fontsource/kanit/latin-600.css";
+@import "@fontsource/kanit/latin-700.css";
+
+:root {
+  --ink-900: #0e1a2b;
+  --ink-800: #142338;
+  --ink-700: #1b2a40;
+  --ink-600: #2a3b53;
+  --ink-500: #3b4d64;
+  --ink-400: #5b6b81;
+  --rail-text: #c9d3df;
+  --rail-muted: #8193a8;
+
+  --ground: #eef1f4;
+  --surface: #ffffff;
+  --surface-sunk: #f6f8fa;
+  --line: #dde3ea;
+  --line-soft: #edf0f4;
+
+  --live: #16c172;
+  --live-ink: #0b7a47;
+  --live-deep: #04220f;
+  --live-tint: #e3f7ee;
+  --amber: #ffb020;
+  --amber-ink: #8a5a00;
+  --amber-tint: #fff4dd;
+  --red: #e5484d;
+  --red-ink: #b4232a;
+  --red-tint: #fdecec;
+
+  --font-ui: "Anuphan", "Noto Sans Thai", system-ui, sans-serif;
+  --font-num: "Kanit", "Anuphan", system-ui, sans-serif;
+
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 10px;
+  --rail-w: 232px;
+  --bar-h: 64px;
+
+  /* State changes cut in one short step instead of fading. */
+  --cut: 120ms steps(2, end);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lb-app,
+.lb-app * {
+  box-sizing: border-box;
+}
+
+.lb-app {
+  font-family: var(--font-ui);
+  color: var(--ink-900);
+  background: var(--ground);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.lb-app ::selection {
+  background: var(--live);
+  color: var(--live-deep);
+}
+
+.lb-app :focus-visible {
+  outline: 2px solid var(--live);
+  outline-offset: 2px;
+}
+
+.lb-app ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.lb-app ::-webkit-scrollbar-thumb {
+  background: #c3ccd7;
+  border-radius: 10px;
+  border: 2px solid var(--ground);
+}
+.lb-app ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.lb-app * {
+  scrollbar-color: #c3ccd7 transparent;
+}
+
+.lb-app a {
+  text-underline-offset: 3px;
+}
+
+.num,
+.lb-app .ant-table,
+.lb-app table {
+  font-variant-numeric: tabular-nums;
+}
+.num {
+  font-family: var(--font-num);
+  font-feature-settings: "tnum" 1;
+}
+
+.lb-visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The panel world: set on <html> by the /admin and /login roots so portals (drawers, modals,
+   notifications) pick up the panel font too. */
+html.lb-world body {
+  font-family: var(--font-ui);
+  background: var(--ground);
+}
+.lb-app .num,
+.lb-app .num * {
+  font-family: var(--font-num);
+}
+
+/* Tailwind preflight (loaded for the public site) clears button backgrounds, which
+   wipes antd's filled buttons and switches. Restore them inside the panel world. */
+html.lb-world .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous) {
+  background-color: var(--ink-900);
+}
+html.lb-world .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):hover {
+  background-color: var(--ink-600);
+}
+html.lb-world .ant-btn-primary:disabled {
+  background-color: rgba(14, 26, 43, 0.06);
+}
+html.lb-world .ant-btn-primary.ant-btn-dangerous:not(:disabled) {
+  background-color: var(--red);
+}
+html.lb-world .ant-btn-default:not(:disabled) {
+  background-color: var(--surface);
+}
+html.lb-world .ant-switch {
+  background-color: rgba(14, 26, 43, 0.25);
+}
+html.lb-world .ant-switch.ant-switch-checked {
+  background-color: var(--live-ink);
+}
+html.lb-world .lb-burger {
+  background-color: var(--surface);
+}
+

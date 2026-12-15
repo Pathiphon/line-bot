@@ -1,0 +1,37 @@
+{
+  "name": "loan_server",
+  "version": "1.0.0",
+  "description": "",
+  "main": "server.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "nodemon server.js",
+    "db:setup": "node database/setup.js",
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "axios": "^1.7.3",
+    "bcryptjs": "^2.4.3",
+    "compression": "^1.8.2",
+    "cors": "^2.8.5",
+    "crypto-js": "^4.2.0",
+    "dayjs": "^1.11.6",
+    "dotenv": "^16.6.1",
+    "express": "^4.18.1",
+    "jsonwebtoken": "^8.5.1",
+    "multer": "^1.4.5-lts.1",
+    "mysql2": "^2.3.3",
+    "node-cron": "^3.0.3",
+    "sequelize": "^6.21.4",
+    "sharp": "^0.30.7"
+  },
+  "allowScripts": {
+    "sharp@0.30.7": true
+  },
+  "devDependencies": {
+    "nodemon": "^2.0.19"
+  }
+}

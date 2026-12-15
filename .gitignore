@@ -1,0 +1,30 @@
+# Dependencies and builds
+node_modules/
+build/
+
+# Secrets and local settings (copy back_line-bot/.env.example to .env)
+.env
+.env.local
+.env.*.local
+
+# Database dumps hold real customer data and LINE tokens
+*.sql
+
+# Uploaded images live on the server, not in git; the empty folders stay (.gitkeep),
+# because the upload code does not create them.
+back_line-bot/app/images/**
+!back_line-bot/app/images/**/
+!back_line-bot/app/images/**/.gitkeep
+
+# Old image backups
+back_line-bot/_archive/
+
+# Design tool: screenshots and caches
+.impeccable/review/
+.impeccable/live/
+.impeccable/hook.cache.json
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
