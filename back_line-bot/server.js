@@ -3,14 +3,13 @@ const express = require("express");
 const cors = require("cors");
 const compression = require("compression");
 const app = express();
-var corsOptions =
-  // ["https://www.super88vip.com","https://super88vip.com"];
-
-  "http://localhost:3000";
-
-
-// app.use(cors(corsOptions));
-app.use(cors({ credentials: true, origin: corsOptions }));
+// Sites allowed to call this API from a browser: CORS_ORIGIN in .env, comma-separated.
+// Not needed when nginx serves the site and the API on one domain; kept for the dev server on :3000.
+const corsOrigins = (process.env.CORS_ORIGIN || "http://localhost:3000")
+  .split(",")
+  .map((o) => o.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+app.use(cors({ credentials: true, origin: corsOrigins }));
 // gzip JSON and other text responses (images are already compressed and are skipped).
 app.use(compression());
 // parse requests of content-type - application/json
