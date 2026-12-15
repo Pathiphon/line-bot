@@ -1902,6 +1902,10 @@
   .lb-cmp-promos {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  /* Blank slots finish a row of five; at three across they would leave a stray one. */
+  .lb-cmp-promos > li.is-empty {
+    display: none;
+  }
   .lb-cmp-once,
   .lb-cmp-daily,
   .lb-gs-two,
@@ -1965,4 +1969,13 @@
   .lb-ph-wrap {
     padding: 12px 8px 14px;
   }
+}
+
+/* LINE-limit problems in a notification: one line each. */
+.lb-limit-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-700);
 }

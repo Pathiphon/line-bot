@@ -12,7 +12,9 @@ import { CARDS_PER_SEND, fmt, imgUrl, onImgError } from "./GameSetDrawer";
 // The body of each message type in the broadcast composer. Every body reports changes as a
 // patch (onPatch({...})) that the composer merges into that type's draft.
 
-export const PROMO_SLOTS = 5;
+// Same cap as the server (PROMOTION_CARDS): one carousel carries at most this many promotion cards.
+export const PROMO_SLOTS = 10;
+const PROMO_ROW = 5;
 const bySortOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
 
 export function TextBody({ t, data, onPatch }) {
@@ -122,10 +124,11 @@ export function PromotionBody({ t, data, onPatch }) {
       </div>
     );
   }
-  const empty = PROMO_SLOTS - promos.length;
+  // Empty slots only finish the last row, so a short list does not show a wall of blanks.
+  const empty = promos.length < PROMO_SLOTS ? (PROMO_ROW - (promos.length % PROMO_ROW)) % PROMO_ROW : 0;
   return (
     <div className="lb-cmp-stack">
-      <p className="lb-cmp-lead">{t("cmp_promo_lead", { n: promos.length })}</p>
+      <p className="lb-cmp-lead">{t("cmp_promo_lead", { n: promos.length, max: PROMO_SLOTS })}</p>
       <ol className="lb-cmp-promos">
         {promos.map((p, i) => (
           <li key={p.id}>

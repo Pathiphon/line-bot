@@ -7,13 +7,14 @@ export const suppressNextErrors = (ms = 1500) => {
   suppressErrorsUntil = Date.now() + ms;
 };
 
-const OpenNotification = ({ message, type }) => {
+// description / duration are optional: a longer explanation stays on screen longer.
+const OpenNotification = ({ message, type, description = "", duration = 3 }) => {
   const kind = type === 1 ? "success" : type === 2 ? "info" : type === 3 ? "warning" : "error";
   if (kind === "error" && Date.now() < suppressErrorsUntil) return;
   notification[kind]({
     message: message,
-    description: "",
-    duration: 3,
+    description,
+    duration,
   });
 };
 export default OpenNotification;

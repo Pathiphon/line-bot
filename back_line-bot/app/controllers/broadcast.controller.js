@@ -6,6 +6,7 @@ const owners = db.owners;
 const promotion = db.promotion;
 const { BASE_URL } = require("../config/urlimage.config.js");
 const { broadcastMessage } = require("../services/lineApi");
+const { PROMOTION_CARDS, checkMessages } = require("../services/lineLimits");
 const fsp = require("fs").promises;
 const plans = require('../services/plans');
 const multer = require("multer");
@@ -136,7 +137,7 @@ const createItem = async (msg, broadcastId, req, { transaction, keepImage = null
             return broadcast_items.create({ ...base, gameSetId: msg.gameSetId, first_card: msg.firstCard !== false }, { transaction });
         case "image": {
             const file = req.files?.img_message_0?.[0];
-            const img = file ? await saveCover(file, { folder: "broadcast", width: 600, height: 600 }) : keepImage;
+            const img = file ? await saveCover(file, { folder: "broadcast", width: 600, height: 600, noWebp: true }) : keepImage;
             if (!img) throw Object.assign(new Error("An image message needs an image"), { status: 400 });
             return broadcast_items.create({ ...base, img_message: img }, { transaction });
         }
@@ -144,6 +145,20 @@ const createItem = async (msg, broadcastId, req, { transaction, keepImage = null
             throw new Error(`Unsupported message type: ${msg.type}`);
     }
 };
+
+// Promotion cards go out as they are at send time; checked on save too, so a card LINE would refuse
+// is named while the owner is still in the composer.
+const promotionProblems = async (ownerId, altText) => {
+    const [items, OwnerData] = await Promise.all([
+        promotion.findAll({ where: { ownerId, status: 0 }, order: [["order", "ASC"]], limit: PROMOTION_CARDS }),
+        owners.findOne({ where: { id: ownerId } }),
+    ]);
+    if (!items.length) return ["ยังไม่มีโปรโมชั่นที่เปิดอยู่"];
+    return checkMessages([PromotionFlex({ items, OwnerData, data: { altText: altText || "-" }, BASE_URL })]);
+};
+// saved: the broadcast was already stored (as a failed send), so the screen should show it there.
+const lineLimitReply = (res, problems, saved = false) =>
+    res.status(400).send({ status: 400, code: "LINE_LIMIT", message: problems.join(" · "), problems, saved });
 
 const quotaFull = (res, full) =>
     res.status(405).json({ status: 405, code: full.code, message: full.message, used: full.used, limit: full.limit, daily: full.daily, dailyLimit: full.dailyLimit });
@@ -170,6 +185,10 @@ exports.createBroadcastOwner = async (req, res) => {
         const msg = messages?.[0]; // one message per broadcast
         const bad = await checkMessage(msg, ownerId);
         if (bad) return res.status(400).send({ status: 400, message: bad });
+        if (msg.type === "promotion") {
+            const problems = await promotionProblems(ownerId, name);
+            if (problems.length) return lineLimitReply(res, problems);
+        }
 
         const when = parseWhen(req.body);
         if (when.error) return res.status(400).send({ status: 400, message: when.error });
@@ -239,7 +258,7 @@ exports.createBroadcastOwner = async (req, res) => {
                         const PromotionData = await promotion.findAll({
                             where: { ownerId: ownerId, status: 0 },
                             order: [["order", "ASC"]],
-                            limit: 5,
+                            limit: PROMOTION_CARDS,
                         })
                         broadcastItemDataToLine.push(
                             PromotionFlex({
@@ -318,7 +337,8 @@ exports.createBroadcastOwner = async (req, res) => {
                 await broadcastMessage(line_channel_access_token.channel_access_token, broadcastItemDataToLine);
 
             } catch (err) {
-                await broadcast.update({ status: 2, error: `${err.message}` }, { where: { id: broadcastData.id } });
+                await broadcast.update({ status: 2, error: `${err.message}`.slice(0, 250) }, { where: { id: broadcastData.id } });
+                if (err.code === "LINE_LIMIT") return lineLimitReply(res, err.problems, true);
                 return res.status(500).send({ status: 500, message: err.message });
             }
         }
@@ -636,6 +656,10 @@ exports.updateBroadcastOwner = async (req, res) => {
         const msg = messages[0];
         const bad = await checkMessage(msg, ownerId);
         if (bad) return res.status(400).send({ status: 400, message: bad });
+        if (msg.type === "promotion") {
+            const problems = await promotionProblems(ownerId, name);
+            if (problems.length) return lineLimitReply(res, problems);
+        }
 
         let when;
         if (broadcastType === "now") {

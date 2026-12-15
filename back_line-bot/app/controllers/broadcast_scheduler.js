@@ -3,6 +3,7 @@ const { Op } = require("sequelize");
 const db = require("../models");
 const { BASE_URL } = require("../config/urlimage.config.js");
 const { broadcastMessage } = require("../services/lineApi");
+const { PROMOTION_CARDS } = require("../services/lineLimits");
 const { default: PromotionFlex } = require("./function/promotion");
 const { default: generateRandomFlex } = require("./function/game.js");
 const { default: buildGameSetFlex, withoutFirstCard } = require("./function/game_set.js");
@@ -67,7 +68,7 @@ const processBroadcast = async (broadcastRecord) => {
             const PromotionData = await db.promotion.findAll({
                 where: { ownerId, status: 0 },
                 order: [["order", "ASC"]],
-                limit: 5,
+                limit: PROMOTION_CARDS,
             });
             broadcastItemDataToLine.push(
                 PromotionFlex({

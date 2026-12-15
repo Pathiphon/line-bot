@@ -73,9 +73,9 @@ exports.uploadimage = upload_test;
 
 // The customer's three pictures: database column, form flag, upload folder and crop size.
 const OWNER_IMAGES = [
-    { column: "img_logo", flag: "checkimagelogo", folder: "logo", width: 1280, height: 720 },
+    { column: "img_logo", flag: "checkimagelogo", folder: "logo", width: 1280, height: 720, noWebp: true },
     { column: "img_icon", flag: "checkimageicon", folder: "icon_website", width: 400, height: 400 },
-    { column: "img_firstcard", flag: "checkimagefirstcard", folder: "firstcard", width: 1280, height: 720 },
+    { column: "img_firstcard", flag: "checkimagefirstcard", folder: "firstcard", width: 1280, height: 720, noWebp: true },
 ];
 
 // { column: newPath } for each picture the form marked as changed. A picture that cannot be

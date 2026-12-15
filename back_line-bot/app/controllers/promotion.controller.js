@@ -6,6 +6,7 @@ const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
 const { saveCover, removeStoredImages } = require("../services/image");
+const { PROMOTION_CARDS, LIMITS } = require("../services/lineLimits");
 const { Op } = require("sequelize");
 
 // Customer routes only: always the signed-in customer (req.id), never an ownerId from the request.
@@ -54,7 +55,18 @@ var upload_test = multer({
 ]);
 exports.uploadimage = upload_test;
 
-const PROMOTION_IMAGE = { folder: "promotion", width: 500, height: 500 };
+const PROMOTION_IMAGE = { folder: "promotion", width: 500, height: 500, noWebp: true };
+
+// The reply text rides on the card's button as a LINE message action: 1 to 300 characters.
+// One card over the limit makes LINE refuse the whole promotion carousel.
+const REPLY_MAX = LIMITS.actionText;
+const replyTextProblem = (text) => {
+    const t = String(text ?? "");
+    if (!t.trim()) return "ใส่ข้อความตอบกลับ";
+    const n = [...t].length;
+    if (n > REPLY_MAX) return `ข้อความตอบกลับยาว ${n} ตัวอักษร LINE รับได้ไม่เกิน ${REPLY_MAX}`;
+    return null;
+};
 
 exports.getAllPromotionOnOwner = async (req, res) => {
     promotions
@@ -80,7 +92,7 @@ exports.getAllPromotionOnOwnerOpen = async (req, res) => {
             {
                 where: { ownerId: req.id, status: 0 },
                 order: [["order", "ASC"]],
-                limit: 5,
+                limit: PROMOTION_CARDS,
             },
         )
         .then((data) => {
@@ -104,6 +116,8 @@ exports.createPromotion = async (req, res) => {
         return;
     }
     try {
+        const textProblem = replyTextProblem(req.body.content_txt);
+        if (textProblem) return res.status(400).send({ status: 400, code: "REPLY_TEXT", message: textProblem });
 
         const [limit, sumCount, countPromotion] = await Promise.all([
             plans.getLimit(req.subscriptionStatus, 'promotion'),
@@ -145,6 +159,8 @@ exports.updatePromotion = async (req, res) => {
         // Only the customer's own promotion; checked before a new picture is saved.
         const own = await promotions.findOne({ where: { id: req.body.id, ownerId: req.id }, attributes: ["id"] });
         if (!own) return res.status(404).send({ message: "Promotion not found" });
+        const textProblem = replyTextProblem(req.body.content_txt);
+        if (textProblem) return res.status(400).send({ status: 400, code: "REPLY_TEXT", message: textProblem });
         // A new picture is saved together with the text in one UPDATE.
         const picture = req.body.checkimagepromotion === "true"
             ? { img_promotion: await saveCover(req.files?.img_promotion?.[0], PROMOTION_IMAGE) }

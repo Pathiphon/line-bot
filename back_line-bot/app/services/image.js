@@ -73,14 +73,15 @@ const shrinkStillInPlace = async (filePath, max) => {
 // Format: WebP stays WebP; a picture without transparency becomes JPEG; one with
 // transparency stays a palette PNG as before. (Before, photos were palette PNGs too, sometimes
 // under a .jpg name: about 2-3 times larger than the JPEG and with visible colour banding.)
-const saveCover = async (file, { folder, width, height }) => {
+// noWebp: store a WebP upload as JPEG / PNG instead (LINE documents JPEG and PNG for Flex images).
+const saveCover = async (file, { folder, width, height, noWebp = false }) => {
     if (!file) return null;
     try {
         const input = await readImage(file.path);
         const resized = () => sharp(input).rotate().resize(width, height, { fit: "cover", position: "center" });
         let output;
         let ext;
-        if (path.extname(file.originalname).toLowerCase() === ".webp") {
+        if (!noWebp && path.extname(file.originalname).toLowerCase() === ".webp") {
             output = await resized().webp({ quality: 80 }).toBuffer();
             ext = ".webp";
         } else if ((await sharp(input).stats()).isOpaque) {

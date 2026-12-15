@@ -1,3 +1,4 @@
+const { PROMOTION_CARDS } = require("./lineLimits");
 // What the LINE webhook replies with, kept in memory for a short time per customer:
 // the PROMOTION list, the BONUSTIME provider list and each provider's games.
 // LINE users send the same keywords over and over, and these lists change only when the customer
@@ -29,7 +30,7 @@ const promotions = makeStore((ownerId) =>
     db.promotion.findAll({
         where: { ownerId, status: 0 },
         order: [["order", "ASC"]],
-        limit: 5,
+        limit: PROMOTION_CARDS,
     })
 );
 

@@ -12,6 +12,10 @@ import config from "../../../config/configapi";
 import apiForm from "../../../config/owner/apiForm";
 import Swal from "sweetalert2";
 
+// The reply text is sent by the card's button, and LINE takes at most 300 characters there.
+// A longer one makes LINE refuse the whole promotion carousel.
+const REPLY_MAX = 300;
+
 function AddPromotion({
   isModalPromotion,
   showModalPromotion,
@@ -91,8 +95,17 @@ function AddPromotion({
     reader.readAsDataURL(file);
   };
 
+  // The server explains a refused reply text in Thai (code REPLY_TEXT); show that instead of a generic error.
+  const saveError = (err) => {
+    const data = err?.response?.data;
+    OpenNotification({
+      message: data?.code === "REPLY_TEXT" && data.message ? data.message : `${t("an_error_occurred")}`,
+      type: 4,
+    });
+  };
+
   const CreatePromotion = async () => {
-    if (content_txt === "") {
+    if (content_txt.trim() === "") {
       setMsgErr1(`${t("fill_in_information_completely")}`);
       return;
     }
@@ -119,13 +132,11 @@ function AddPromotion({
         get_AllPromotion();
         return res.data;
       })
-      .catch((err) => {
-        OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 });
-      });
+      .catch(saveError);
     Swal.close();
   };
   const UpdatePromotion = async () => {
-    if (content_txt === "" || imagePreviewpromotion === null) {
+    if (content_txt.trim() === "" || imagePreviewpromotion === null) {
       setMsgErr1(`${t("fill_in_information_completely")}`);
       return;
     }
@@ -161,9 +172,7 @@ function AddPromotion({
 
         return res.data;
       })
-      .catch((err) => {
-        OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 });
-      });
+      .catch(saveError);
     Swal.close();
   };
 
@@ -320,15 +329,18 @@ function AddPromotion({
                     }}
                   >
                     {t("reply_message")}{" "}
-                    <span className="num" style={{ color: "var(--ink-400)" }}>
-                      ({content_txt.length}/500)
+                    <span
+                      className="num"
+                      style={{ color: content_txt.length > REPLY_MAX ? "var(--red-ink)" : "var(--ink-400)" }}
+                    >
+                      ({content_txt.length}/{REPLY_MAX})
                     </span>
                   </p>
                   <Input.TextArea
                     name="reply_message"
                     rows="13"
                     value={content_txt}
-                    maxLength={500}
+                    maxLength={REPLY_MAX}
                     onChange={(e) => setContent_txt(e.target.value)}
                     className="w-full"
                     placeholder={t("reply_message")}

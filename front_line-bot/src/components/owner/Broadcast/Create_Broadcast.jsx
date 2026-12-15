@@ -295,6 +295,24 @@ export default function Create_Broadcast() {
           OpenNotification({ message: `${t(code === "BROADCAST_DAILY_LIMIT" ? "cmp_daily_full" : "cmp_limit_full", { used: res.data.used, limit: code === "BROADCAST_DAILY_LIMIT" ? res.data.dailyLimit : res.data.limit })}`, type: 3 });
           return null;
         }
+        if (code === "LINE_LIMIT") {
+          // The server checked the message against LINE's limits before sending: list what to fix.
+          const problems = res.data.problems?.length ? res.data.problems : [res.data.message];
+          OpenNotification({
+            message: `${t("bc_err_limit")}`,
+            description: (
+              <ul className="lb-limit-list">
+                {problems.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+            ),
+            type: 3,
+            duration: 10,
+          });
+          // Checked before saving: stay on the form. Refused on an immediate send: it is in Failed now.
+          return res.data.saved && !editId ? false : null;
+        }
         OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 });
         // A refused request (bad input) stays on the form; a failed send is in the Failed tab.
         return (res?.status ?? 500) >= 500 && !editId ? false : null;
