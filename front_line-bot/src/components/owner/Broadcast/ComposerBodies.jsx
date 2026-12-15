@@ -263,6 +263,19 @@ export function GameBody({ t, data, onPatch }) {
   const source = data.source === "mine" ? "mine" : "provider";
   return (
     <div className="lb-cmp-stack" style={{ gap: 14 }}>
+      {/* First in the order the cards go out: the cover card leads the carousel. */}
+      <div className="lb-cmp-switchrow is-top">
+        <div>
+          <div id="cmp-fc-l" className="lb-cmp-switch-title">
+            {t("cmp_first_card")}
+          </div>
+          <div className="lb-cmp-help" style={{ marginTop: 2 }}>
+            {t("cmp_first_card_desc")} · <Link to="/login/setting">{t("cmp_first_card_edit")}</Link>
+          </div>
+        </div>
+        <Switch aria-labelledby="cmp-fc-l" checked={data.firstCard !== false} onChange={(on) => onPatch({ firstCard: on })} />
+      </div>
+
       <div>
         <span className="lb-cmp-label" id="cmp-src-l">
           {t("cmp_game_source")}
@@ -280,18 +293,6 @@ export function GameBody({ t, data, onPatch }) {
       </div>
 
       {source === "provider" ? <ProviderTimeBody t={t} data={data} onPatch={onPatch} /> : <MySetBody t={t} data={data} onPatch={onPatch} />}
-
-      <div className="lb-cmp-switchrow">
-        <div>
-          <div id="cmp-fc-l" className="lb-cmp-switch-title">
-            {t("cmp_first_card")}
-          </div>
-          <div className="lb-cmp-help" style={{ marginTop: 2 }}>
-            {t("cmp_first_card_desc")} · <Link to="/login/setting">{t("cmp_first_card_edit")}</Link>
-          </div>
-        </div>
-        <Switch aria-labelledby="cmp-fc-l" checked={data.firstCard !== false} onChange={(on) => onPatch({ firstCard: on })} />
-      </div>
     </div>
   );
 }

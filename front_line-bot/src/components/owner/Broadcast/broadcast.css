@@ -967,6 +967,12 @@
 .lb-cmp-switchrow .ant-switch {
   flex: none;
 }
+/* At the top of a body the divider sits below the row instead. */
+.lb-cmp-switchrow.is-top {
+  padding: 0 0 14px;
+  border-top: 0;
+  border-bottom: 1px solid var(--line-soft);
+}
 
 /* Confirm dialog. */
 .lb-cmp-confirm h2 {

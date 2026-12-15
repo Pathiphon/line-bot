@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { fmt, imgUrl, onImgError } from "./GameSetDrawer";
 
 // The phone on the right of the composer: how the message looks in the chat, or as the
@@ -109,6 +109,18 @@ export default function PhonePreview({ t, view, onView, owner, account, alt, typ
   const icon = imgUrl(owner?.img_icon);
   const altShown = alt || t("cmp_alt_empty");
 
+  // Turning the first card on adds it at the far left of the game carousel, out of sight if the
+  // carousel was scrolled; bring the carousel back to its start whenever the switch changes.
+  const gameRail = useRef(null);
+  const firstOn = data.firstCard !== false;
+  const lastFirst = useRef(firstOn);
+  useEffect(() => {
+    if (lastFirst.current === firstOn) return;
+    lastFirst.current = firstOn;
+    const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    gameRail.current?.scrollTo({ left: 0, behavior: calm ? "auto" : "smooth" });
+  }, [firstOn]);
+
   let content = <div className="lb-ph-bub is-hint">{t("cmp_preview_hint")}</div>;
   if (type === "text" && data.text) {
     content = (
@@ -136,8 +148,8 @@ export default function PhonePreview({ t, view, onView, owner, account, alt, typ
     const cards = gameCards(data);
     if (cards.length) {
       content = (
-        <div className="lb-ph-carousel">
-          {data.firstCard !== false && <FirstCard owner={owner} />}
+        <div className="lb-ph-carousel" ref={gameRail}>
+          {firstOn && <FirstCard owner={owner} />}
           {cards.map((g) => (
             <GameCard key={g.id} g={g} L={L} />
           ))}
