@@ -2,7 +2,7 @@
 
 .hp {
   --nav-h: 72px;
-  --chat: #8fa1b6;
+  --chat: #a3bcdc;
   --live-text: #0d9a58;
   font-family: var(--font-ui);
   color: var(--ink-900);

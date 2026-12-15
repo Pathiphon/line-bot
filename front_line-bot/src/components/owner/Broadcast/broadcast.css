@@ -172,7 +172,7 @@
   max-width: calc(var(--tile) * 4);
   height: var(--tile);
   padding: 0 6px;
-  background-color: #8fa1b6;
+  background-color: #a3bcdc;
   border-radius: var(--r-sm);
 }
 .lb-bc-bubble {
@@ -1047,7 +1047,7 @@
   height: 100%;
   overflow: hidden;
   border-radius: 34px;
-  background: #8fa1b6;
+  background: #a3bcdc;
   position: relative;
 }
 .lb-ph-bar-top {

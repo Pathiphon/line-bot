@@ -22,7 +22,7 @@ colors:
   live-tint: "#e3f7ee"
   live-tint-border: "#bfe9d4"
   live-hover: "#2fd486"
-  chat-wall: "#8fa1b6"
+  chat-wall: "#a3bcdc"
   amber: "#ffb020"
   amber-ink: "#8a5a00"
   amber-deep: "#3a2600"

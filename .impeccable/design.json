@@ -196,13 +196,13 @@
       "chat-wall": {
         "role": "neutral",
         "displayName": "Chat Wall",
-        "canonical": "#8fa1b6",
+        "canonical": "#a3bcdc",
         "tonalRamp": [
           "#1f2731",
           "#36414f",
           "#4f5d6e",
           "#6a7b8f",
-          "#8fa1b6",
+          "#a3bcdc",
           "#adbbcb",
           "#cbd5df",
           "#e8edf2"
@@ -499,7 +499,7 @@
       "refersTo": "chat-screen",
       "description": "LINE chat on the chat wall: bar, member and bot bubbles, stamp.",
       "html": "<div class=\"ds-chat\"><div class=\"ds-chat-bar\"><span class=\"ds-av\">W</span><b>เว็บของคุณ</b></div><div class=\"ds-chat-log\"><div class=\"ds-row is-me\"><span class=\"ds-time\">02:07</span><p class=\"ds-me\">สมัครยังไง</p></div><div class=\"ds-row\"><span class=\"ds-av\">W</span><p class=\"ds-bot\">กดปุ่ม “สมัครสมาชิก” ในการ์ดแรก แล้วกรอกข้อมูลตามหน้าเว็บ</p></div><div class=\"ds-stamp\">สมาชิกแตะค่าย NOVA</div></div></div>",
-      "css": ".ds-chat { width: 340px; border-radius: 18px; overflow: hidden; border: 1px solid #2a3b53; background: #8fa1b6; font-family: \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif; } .ds-chat-bar { height: 54px; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: #1b2a40; color: #fff; font-size: 15px; } .ds-chat-log { padding: 14px 12px 18px; display: flex; flex-direction: column; gap: 10px; } .ds-row { display: flex; align-items: flex-end; gap: 6px; } .ds-row.is-me { justify-content: flex-end; } .ds-av { flex: none; align-self: flex-start; width: 28px; height: 28px; border-radius: 50%; background: #fff; color: #5b2bd1; display: grid; place-items: center; font-family: \"Kanit\", sans-serif; font-weight: 700; font-size: 13px; } .ds-chat-bar .ds-av { align-self: center; } .ds-me { margin: 0; background: #e3f7ee; color: #0e1a2b; border-radius: 16px 16px 4px 16px; padding: 7px 13px; font-size: 14px; line-height: 1.45; } .ds-bot { margin: 0; background: #fff; color: #0e1a2b; border-radius: 4px 16px 16px 16px; padding: 9px 13px; font-size: 14px; line-height: 1.5; max-width: 236px; } .ds-time { font-family: \"Kanit\", sans-serif; font-size: 10px; color: #f3f6f9; } .ds-stamp { align-self: center; background: rgba(14,26,43,0.38); color: #fff; font-size: 11px; padding: 3px 11px; border-radius: 99px; }"
+      "css": ".ds-chat { width: 340px; border-radius: 18px; overflow: hidden; border: 1px solid #2a3b53; background: #a3bcdc; font-family: \"Anuphan\", \"Noto Sans Thai\", system-ui, sans-serif; } .ds-chat-bar { height: 54px; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: #1b2a40; color: #fff; font-size: 15px; } .ds-chat-log { padding: 14px 12px 18px; display: flex; flex-direction: column; gap: 10px; } .ds-row { display: flex; align-items: flex-end; gap: 6px; } .ds-row.is-me { justify-content: flex-end; } .ds-av { flex: none; align-self: flex-start; width: 28px; height: 28px; border-radius: 50%; background: #fff; color: #5b2bd1; display: grid; place-items: center; font-family: \"Kanit\", sans-serif; font-weight: 700; font-size: 13px; } .ds-chat-bar .ds-av { align-self: center; } .ds-me { margin: 0; background: #e3f7ee; color: #0e1a2b; border-radius: 16px 16px 4px 16px; padding: 7px 13px; font-size: 14px; line-height: 1.45; } .ds-bot { margin: 0; background: #fff; color: #0e1a2b; border-radius: 4px 16px 16px 16px; padding: 9px 13px; font-size: 14px; line-height: 1.5; max-width: 236px; } .ds-time { font-family: \"Kanit\", sans-serif; font-size: 10px; color: #f3f6f9; } .ds-stamp { align-self: center; background: rgba(14,26,43,0.38); color: #fff; font-size: 11px; padding: 3px 11px; border-radius: 99px; }"
     },
     {
       "name": "Flex Game Card (replica)",
