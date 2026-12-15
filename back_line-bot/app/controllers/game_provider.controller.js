@@ -9,7 +9,7 @@ const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
 const sharp = require("sharp");
-const { shrink, shrinkWebpInPlace, removeStoredImages, PROVIDER_MAX } = require("../services/image");
+const { saveCatalogImage, removeStoredImages, PROVIDER_MAX } = require("../services/image");
 const { Op } = require("sequelize");
 
 const fileStorage = multer.diskStorage({
@@ -79,44 +79,7 @@ exports.createProvider = async (req, res) => {
             var data_provider = {};
             // const countprovider = await game_providers.count();
             const countprovider = await game_providers.max('order');
-            try {
-
-
-                let sharpInstance = shrink(sharp(req.files.img_provider[0].path), PROVIDER_MAX);
-
-                if (path.extname(req.files.img_provider[0].originalname).toLowerCase() === '.webp') {
-                    await shrinkWebpInPlace(req.files.img_provider[0].path, PROVIDER_MAX);
-
-                } else {
-                    sharpInstance = sharpInstance.png({ quality: 30 });
-                    await sharpInstance.toFile(
-                        path.resolve(
-                            req.files.img_provider[0].destination,
-                            "resized",
-                            req.files.img_provider[0].filename
-                        )
-                    );
-                    await fs.promises.unlink(req.files.img_provider[0].path);
-                }
-            } catch (err) { }
-            //************************************************************ */
-
-            var img_providertxt = null;
-
-            try {
-                if (path.extname(req.files.img_provider[0].originalname).toLowerCase() === '.webp') {
-                    img_providertxt =
-                        "app\\images\\provider\\" +
-                        req.files.img_provider[0].filename;
-                } else {
-                    img_providertxt =
-                        "app\\images\\provider\\resized\\" +
-                        req.files.img_provider[0].filename;
-                }
-
-            } catch (err) {
-                img_providertxt = null;
-            }
+            var img_providertxt = await saveCatalogImage(req.files?.img_provider?.[0], { folder: "provider", max: PROVIDER_MAX, pngQuality: 30 });
             //************************************************************ */
 
 
@@ -168,41 +131,7 @@ exports.updateProvider = async (req, res) => {
 
     try {
         if (req.body.checkimageProvider === "true") {
-            try {
-                let sharpInstance = shrink(sharp(req.files.img_provider[0].path), PROVIDER_MAX);
-
-                if (path.extname(req.files.img_provider[0].originalname).toLowerCase() === '.webp') {
-                    await shrinkWebpInPlace(req.files.img_provider[0].path, PROVIDER_MAX);
-
-                } else {
-                    sharpInstance = sharpInstance.png({ quality: 30 });
-                    await sharpInstance.toFile(
-                        path.resolve(
-                            req.files.img_provider[0].destination,
-                            "resized",
-                            req.files.img_provider[0].filename
-                        )
-                    );
-                    await fs.promises.unlink(req.files.img_provider[0].path);
-                }
-            } catch (err) { }
-
-            var img_providertxt = null;
-
-            try {
-                if (path.extname(req.files.img_provider[0].originalname).toLowerCase() === '.webp') {
-                    img_providertxt =
-                        "app\\images\\provider\\" +
-                        req.files.img_provider[0].filename;
-                } else {
-                    img_providertxt =
-                        "app\\images\\provider\\resized\\" +
-                        req.files.img_provider[0].filename;
-                }
-
-            } catch (err) {
-                img_providertxt = null;
-            }
+            var img_providertxt = await saveCatalogImage(req.files?.img_provider?.[0], { folder: "provider", max: PROVIDER_MAX, pngQuality: 30 });
             await game_providers.update({ img_provider: img_providertxt }, { where: { id: req.body.id } });
 
         }

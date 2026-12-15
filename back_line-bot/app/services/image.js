@@ -101,6 +101,36 @@ const saveCover = async (file, { folder, width, height, noWebp = false }) => {
     }
 };
 
+// Catalogue picture (game / provider): shrunk to fit max, never cropped, stored in
+// <upload folder>/resized. A WebP upload is re-encoded too (JPEG, or PNG when it has
+// transparency): LINE documents JPEG and PNG for Flex images. Other uploads keep the earlier
+// behaviour (PNG data under the upload name, pngQuality as before). Returns the path saved in
+// the database, or null when there is no file or it cannot be read.
+const saveCatalogImage = async (file, { folder, max, pngQuality }) => {
+    if (!file) return null;
+    try {
+        const input = await readImage(file.path);
+        const resized = () => shrink(sharp(input).rotate(), max);
+        let name = file.filename;
+        let output;
+        if (path.extname(file.originalname).toLowerCase() === ".webp") {
+            const opaque = (await sharp(input).stats()).isOpaque;
+            output = opaque
+                ? await resized().flatten({ background: "#ffffff" }).jpeg({ quality: 85, mozjpeg: true }).toBuffer()
+                : await resized().png({ compressionLevel: 9 }).toBuffer();
+            name = path.parse(file.filename).name + (opaque ? ".jpg" : ".png");
+        } else {
+            output = await resized().png({ quality: pngQuality }).toBuffer();
+        }
+        await fs.promises.writeFile(path.resolve(file.destination, "resized", name), output);
+        return `app\\images\\${folder}\\resized\\${name}`;
+    } catch (err) {
+        return null;
+    } finally {
+        await fs.promises.unlink(file.path).catch(() => {});
+    }
+};
+
 // Deletes a stored picture. Pass only a path read from the database (app\images\... as saved on
 // Windows, or app/images/...), never one from a request. Anything that resolves outside app/images
 // is refused. Returns true when a file was removed; a missing file is not an error.
@@ -129,6 +159,6 @@ const removeStoredImages = (paths) =>
     );
 
 module.exports = {
-    shrink, shrinkWebpInPlace, shrinkStillInPlace, saveCover, removeStoredImage, removeStoredImages,
+    shrink, shrinkWebpInPlace, shrinkStillInPlace, saveCover, saveCatalogImage, removeStoredImage, removeStoredImages,
     GAME_MAX, PROVIDER_MAX, BUTTON_MAX,
 };

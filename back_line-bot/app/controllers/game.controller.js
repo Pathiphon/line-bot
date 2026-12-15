@@ -7,7 +7,7 @@ const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
 const sharp = require("sharp");
-const { shrink, shrinkWebpInPlace, removeStoredImages, GAME_MAX } = require("../services/image");
+const { saveCatalogImage, removeStoredImages, GAME_MAX } = require("../services/image");
 const { Op } = require("sequelize");
 
 const fileStorage = multer.diskStorage({
@@ -76,53 +76,7 @@ exports.createGame = async (req, res) => {
             }
             var data_game = {};
             const countgame = await games.max('order',{ where: { providerId: req.body.providerId } });
-            try {
-
-
-                // const targetWidth = 512; // หรือ 1280, 1600 ตามต้องการ
-                // const targetHeight = Math.round(targetWidth / (1 / 1)); // คำนวณความสูงให้เป็น 16:9
-
-                // let sharpInstance = sharp(req.files.img_game[0].path)
-                //   .resize(targetWidth, targetHeight, {
-                //     fit: 'cover', // ครอปรูปให้พอดีกับขนาดที่กำหนด
-                //     position: 'center' // ครอปจากตรงกลาง
-                //   });
-
-                let sharpInstance = shrink(sharp(req.files.img_game[0].path), GAME_MAX);
-
-                if (path.extname(req.files.img_game[0].originalname).toLowerCase() === '.webp') {
-                    await shrinkWebpInPlace(req.files.img_game[0].path, GAME_MAX);
-
-                } else {
-                    sharpInstance = sharpInstance.png({ quality: 80 });
-                    await sharpInstance.toFile(
-                        path.resolve(
-                            req.files.img_game[0].destination,
-                            "resized",
-                            req.files.img_game[0].filename
-                        )
-                    );
-                    await fs.promises.unlink(req.files.img_game[0].path);
-                }
-            } catch (err) { }
-            //************************************************************ */
-
-            var img_gametxt = null;
-
-            try {
-                if (path.extname(req.files.img_game[0].originalname).toLowerCase() === '.webp') {
-                    img_gametxt =
-                        "app\\images\\game\\" +
-                        req.files.img_game[0].filename;
-                } else {
-                    img_gametxt =
-                        "app\\images\\game\\resized\\" +
-                        req.files.img_game[0].filename;
-                }
-
-            } catch (err) {
-                img_gametxt = null;
-            }
+            var img_gametxt = await saveCatalogImage(req.files?.img_game?.[0], { folder: "game", max: GAME_MAX, pngQuality: 80 });
             //************************************************************ */
 
             try {
@@ -157,41 +111,7 @@ exports.updateGame = async (req, res) => {
 
     try {
         if (req.body.checkimagegame === "true") {
-            try {
-                let sharpInstance = shrink(sharp(req.files.img_game[0].path), GAME_MAX);
-
-                if (path.extname(req.files.img_game[0].originalname).toLowerCase() === '.webp') {
-                    await shrinkWebpInPlace(req.files.img_game[0].path, GAME_MAX);
-
-                } else {
-                    sharpInstance = sharpInstance.png({ quality: 80 });
-                    await sharpInstance.toFile(
-                        path.resolve(
-                            req.files.img_game[0].destination,
-                            "resized",
-                            req.files.img_game[0].filename
-                        )
-                    );
-                    await fs.promises.unlink(req.files.img_game[0].path);
-                }
-            } catch (err) { }
-
-            var img_gametxt = null;
-
-            try {
-                if (path.extname(req.files.img_game[0].originalname).toLowerCase() === '.webp') {
-                    img_gametxt =
-                        "app\\images\\game\\" +
-                        req.files.img_game[0].filename;
-                } else {
-                    img_gametxt =
-                        "app\\images\\game\\resized\\" +
-                        req.files.img_game[0].filename;
-                }
-
-            } catch (err) {
-                img_gametxt = null;
-            }
+            var img_gametxt = await saveCatalogImage(req.files?.img_game?.[0], { folder: "game", max: GAME_MAX, pngQuality: 80 });
             await games.update({ img_game: img_gametxt }, { where: { id: req.body.id } });
 
         }
