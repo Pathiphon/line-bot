@@ -339,7 +339,7 @@ A navy-and-cool-grey operating palette with one broadcast green and a two-step w
 - **Navy steps** (ink-800, ink-700, ink-600): rail hover (800), rail active fill (700), rail borders and primary-button hover (600).
 
 ### Secondary
-- **Broadcast Green** (live): the days clock while more than 7 days remain, the "now" marker on the match clock, the active nav icon, focus rings and text selection. The logo (`front_line-bot/public/logo.svg`) is drawn in this same green. **Live Ink** (live-ink) is green as text (positive deltas, live tags, checked switches); **Live Deep** (live-deep) is text on a green fill; **Live Tint** (live-tint) plus its border backs live tags.
+- **Broadcast Green** (live): the days clock while more than 7 days remain, today's tick on the match clock ruler and today's dot on the overview trend line, the active nav icon, focus rings and text selection. The logo (`front_line-bot/public/logo.svg`) is drawn in this same green. **Live Ink** (live-ink) is green as text (positive deltas, live tags, checked switches); **Live Deep** (live-deep) is text on a green fill; **Live Tint** (live-tint) plus its border backs live tags.
 
 ### Tertiary (state only)
 - **Pressure Amber** (amber, amber-ink, amber-deep, amber-tint, amber-tint-border): 70 to 99% of a limit, or 7 days or fewer left. Fill for the clock and meter, ink for numbers, tint for notices and tags.
@@ -447,7 +447,7 @@ The system is flat. Depth comes from tone (navy rail, grey ground, white panels,
 
 ## Shapes
 
-Gently rounded rectangles: 6px (`--r-sm`) for small controls, the scorebug chip/row and language buttons; 8px (`--r-md`) for buttons, inputs, nav items, avatars, plan options, preview blocks; 10px (`--r-lg`) for panels, stat strips and the header scorebug. Pills (99px) only for tags, event pills and the rail "not in plan" badge. Tracks are fully rounded bars (meter 8px tall, radius 4px; match clock 10px tall, radius 5px). Boxes carry full 1px outlines; no box carries a thicker border on one side.
+Gently rounded rectangles: 6px (`--r-sm`) for small controls, the scorebug chip/row and language buttons; 8px (`--r-md`) for buttons, inputs, nav items, avatars, plan options, preview blocks; 10px (`--r-lg`) for panels, stat strips and the header scorebug. Pills (99px) only for tags and the rail "not in plan" badge. Tracks are fully rounded bars (meter 8px tall, radius 4px); the match clock is a ruler of 2px-radius day ticks. Boxes carry full 1px outlines; no box carries a thicker border on one side.
 
 On `/` the same 8px and 10px radii hold for buttons (10px large, 8px small), swatches, the segmented control and the plan demo bar; the setup stage is 12px. Device imitation takes its own radii: the phone 44px outside and 34px on the screen, the unframed chat 18px, chat bubbles 16px with one 4px corner toward the speaker. Flex replicas round in em off their width (1.15em bubble, 0.55em buttons). The day rail is a 2px ink-700 line with 1px minor and 12px major ticks every hour and six hours, 12px round stops and a 2px needle; the mobile strip is the same line laid flat. The one heavier line on the page is a 2px ink-900 rule over each step and under each ledger heading: a typographic rule across an unfilled, unrounded text block, not a box border.
 
@@ -510,7 +510,10 @@ Plan code, days clock and limit strip in one inline-flex bar with a hairline bor
 `front_line-bot/src/ui/LimitMeter.jsx`. Label left, `used / limit` (Kanit 15px/600) right, 8px track below. Fill is navy under 70%, amber 70 to 99%, red at 100% (number recoloured to the matching ink; red adds visually-hidden "full" text). Limit 0: no fill, a dashed track (6px dash, 4px gap) and "not in plan" copy. `role="meter"`.
 
 ### Match Clock
-`front_line-bot/src/ui/MatchClock.jsx`. The plan period as a 10px track: navy elapsed fill, a 4x28px "now" marker coloured by `clockTone`, white 10x20px marks with a 2px navy border for renewals and plan changes inside the period, and three Kanit tick labels below (started, today without year, expires). Renewal events also list below as 12px pills. `role="progressbar"`.
+`front_line-bot/src/ui/MatchClock.jsx`. The plan period as a ruler: one 16px tick a day (one a week past 45 days, every seventh day 22px), 3px apart. Gone days are navy; today is a 30px tick in the `clockTone` colour (green, amber); days still to come are that tone's tint with a hairline. Expired: every tick red tint. Three Kanit labels below (started, today, expires; years only when the period crosses one). No history on it. The start comes from `periodStart`: the latest entry that added days, ignoring manual date fixes, else one plan length before expiry.
+
+### Overview trend (`/login`)
+The owner overview: a stat strip whose four cells are buttons (`aria-pressed`) carrying today's count, the change from yesterday and a 30px 14-day line (grey; navy with a green end dot on the pressed cell). The pressed cell picks the series of `TrendChart` (`front_line-bot/src/ui/TrendChart.jsx`): a 2px navy monotone line over a 12% navy fade on hairline grid, Kanit ticks, only the peak labelled. Today is the live dot (one soft ping) and its stretch is drawn open (2/5 dash, ink-400) because the day is still running. Hover or arrow keys show one tooltip with all four counts; a Chart / Table switch keeps every number reachable. The line draws itself once, left to right, on open (1.1s ease-out); switching series cuts. The plan panel on the right holds days left, the match clock ruler, the limit meters and the renew action.
 
 ### Day Rail (signature, `/`)
 The 24-hour clock of the home page, in the sticky 200px column of the day. `Rail` in `MainWebsite.jsx`, a `<nav>` labelled "ช่วงเวลาของวัน".

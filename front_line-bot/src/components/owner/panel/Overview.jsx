@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "antd";
 import dayjs from "dayjs";
@@ -7,8 +7,8 @@ import { useCopy } from "../../../ui/copy";
 import { Panel } from "../../../ui/AppShell";
 import LimitMeter from "../../../ui/LimitMeter";
 import MatchClock from "../../../ui/MatchClock";
-import { fmtDate, fmtNum } from "../../../ui/format";
-import { describeHistory } from "../../../ui/history";
+import TrendChart, { Spark } from "../../../ui/TrendChart";
+import { clockTone, fmtDate, fmtNum } from "../../../ui/format";
 
 const METRICS = [
   ["num_bonustime", "metric_bonustime"],
@@ -16,27 +16,35 @@ const METRICS = [
   ["num_promotion", "metric_promotion"],
   ["num_keyword", "metric_keyword"],
 ];
-
-export const historyLabel = (h, meta, c, lang) => {
-  const days = meta.days > 0 ? ` ${c("plus_days", { n: meta.days })}` : "";
-  const plan = h.plan_code ? ` · ${String(h.plan_code).toUpperCase()}` : "";
-  return `${c(`type_${meta.type}`)}${days}${plan} · ${fmtDate(h.createdAt, lang)}`;
-};
+const DAYS = 14;
 
 export default function Overview() {
   const { status } = useOwnerStatus();
   const { c, lang } = useCopy();
-  // One row per calendar day, newest first; days without a record count as zero.
+  const [metric, setMetric] = useState(METRICS[0][0]);
+  const [view, setView] = useState("chart");
+
+  // One entry per calendar day, oldest first; days without a record count as zero.
   const byDate = Object.fromEntries((status.daily || []).map((d) => [d.date, d]));
-  const daily = Array.from({ length: 14 }, (_, i) => {
-    const date = dayjs().subtract(i, "day").format("YYYY-MM-DD");
-    return byDate[date] || { date };
+  const days = Array.from({ length: DAYS }, (_, i) => {
+    const d = dayjs().subtract(DAYS - 1 - i, "day");
+    const isToday = i === DAYS - 1;
+    return {
+      key: d.format("YYYY-MM-DD"),
+      label: isToday ? c("period_today") : fmtDate(d, lang, { year: false }),
+      full: fmtDate(d, lang, { year: false }),
+    };
   });
-  const hasUsage = (status.daily || []).some((d) => METRICS.some(([f]) => Number(d[f]) > 0));
-  const today = dayjs().format("YYYY-MM-DD");
-  const yesterday = dayjs().subtract(1, "day").format("YYYY-MM-DD");
-  const rowToday = byDate[today] || {};
-  const rowYesterday = byDate[yesterday] || {};
+  const series = METRICS.map(([key, label]) => ({
+    key,
+    label: c(label),
+    values: days.map((d) => Number(byDate[d.key]?.[key]) || 0),
+  }));
+  const hasUsage = series.some((s) => s.values.some((v) => v > 0));
+  const cur = series.find((s) => s.key === metric);
+  const total = cur.values.reduce((a, b) => a + b, 0);
+  const peak = cur.values.indexOf(Math.max(...cur.values));
+
   const limits = status.usage || [];
   const included = limits.filter((u) => u.limit > 0);
   const excluded = limits.filter((u) => !u.limit);
@@ -47,91 +55,138 @@ export default function Overview() {
         .filter((p) => !p.is_trial && p.code !== status.plan_code && excluded.every((u) => Number(p.limits?.[u.key]) > 0))
         .sort((a, b) => a.price - b.price)[0]
     : null;
-  const meta = describeHistory(status.history || []);
+  const tone = clockTone(status.days_left, status.expired);
 
   return (
     <div className="lb-grid-main">
       <div className="lb-stack">
         <section aria-label={c("today_activity")}>
-          <div className="lb-strip">
-            {METRICS.map(([field, label]) => {
-              const v = Number(rowToday[field]) || 0;
-              const diff = v - (Number(rowYesterday[field]) || 0);
+          <div className="lb-ov-strip" role="group" aria-label={c("ov_pick_metric")}>
+            {series.map((s) => {
+              const v = s.values[DAYS - 1];
+              const diff = v - s.values[DAYS - 2];
               return (
-                <div key={field}>
-                  <div className="lb-strip-label">{c(label)}</div>
-                  <div className="lb-strip-value num">{fmtNum(v)}</div>
-                  <div className={`lb-strip-delta num ${diff > 0 ? "up" : diff < 0 ? "down" : ""}`}>
+                <button
+                  type="button"
+                  key={s.key}
+                  className="lb-ov-cell"
+                  aria-pressed={metric === s.key}
+                  onClick={() => setMetric(s.key)}
+                >
+                  <span className="lb-ov-cell-label">{s.label}</span>
+                  <span className="lb-ov-cell-value">{fmtNum(v)}</span>
+                  <span className={`lb-ov-cell-delta num ${diff > 0 ? "up" : diff < 0 ? "down" : ""}`}>
                     {diff > 0 ? "+" : diff < 0 ? "−" : "±"}
                     {fmtNum(Math.abs(diff))} {c("vs_yesterday")}
-                  </div>
-                </div>
+                  </span>
+                  <Spark values={s.values} />
+                </button>
               );
             })}
           </div>
         </section>
 
         <Panel
-          title={c("period_title")}
-          sub={
-            status.plan
-              ? `${status.plan_name} · ${status.plan.duration_days} ${c("days")}`
-              : status.plan_name
+          title={c("usage_title")}
+          sub={c("usage_note")}
+          extra={
+            hasUsage && (
+              <span className="lb-ov-seg" role="group" aria-label={c("usage_title")}>
+                {["chart", "table"].map((v) => (
+                  <button type="button" key={v} aria-pressed={view === v} onClick={() => setView(v)}>
+                    {c(`ov_view_${v}`)}
+                  </button>
+                ))}
+              </span>
+            )
           }
         >
-          <MatchClock
-            expiresAt={status.expires_at}
-            daysLeft={status.days_left}
-            expired={status.expired}
-            history={status.history}
-            events={(status.history || []).map((h) => ({ id: h.id, at: h.createdAt, label: historyLabel(h, meta.get(h.id), c, lang) }))}
-            durationDays={status.plan?.duration_days}
-          />
-          {status.history?.length > 0 && (
-            <div className="lb-events">
-              {status.history.slice(0, 4).map((h) => (
-                <span className="lb-event" key={h.id}>
-                  {historyLabel(h, meta.get(h.id), c, lang)}
-                </span>
-              ))}
-            </div>
-          )}
-        </Panel>
-
-        <Panel title={c("usage_title")} sub={c("usage_note")} bodyStyle={{ paddingTop: 8, overflowX: "auto" }}>
           {!hasUsage ? (
             <div className="lb-empty">{c("no_usage")}</div>
+          ) : view === "chart" ? (
+            <>
+              <div className="lb-ov-sum">
+                <div>
+                  <span>{c("ov_total", { metric: cur.label })}</span>
+                  <b>{fmtNum(total)}</b>
+                </div>
+                <div>
+                  <span>{c("ov_peak")}</span>
+                  <b>
+                    {fmtNum(cur.values[peak])}
+                    <small>{days[peak].full}</small>
+                  </b>
+                </div>
+              </div>
+              <TrendChart
+                days={days}
+                series={series}
+                active={metric}
+                todaySoFar={c("ov_today_so_far")}
+                ariaLabel={c("ov_chart_aria", { metric: cur.label, total: fmtNum(total), peak: fmtNum(cur.values[peak]), date: days[peak].full })}
+              />
+            </>
           ) : (
-            <table className="lb-table num">
-              <thead>
-                <tr>
-                  <th scope="col">{c("date")}</th>
-                  {METRICS.map(([field, label]) => (
-                    <th scope="col" key={field}>
-                      {c(label)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {daily.map((d) => (
-                  <tr key={d.date}>
-                    <td>{fmtDate(d.date, lang, { year: false })}</td>
-                    {METRICS.map(([field]) => (
-                      <td key={field} className={Number(d[field]) ? "" : "is-zero"}>
-                        {fmtNum(Number(d[field]) || 0)}
-                      </td>
+            <div style={{ overflowX: "auto" }}>
+              <table className="lb-table num">
+                <thead>
+                  <tr>
+                    <th scope="col">{c("date")}</th>
+                    {series.map((s) => (
+                      <th scope="col" key={s.key}>
+                        {s.label}
+                      </th>
                     ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {[...days].reverse().map((d, r) => {
+                    const i = DAYS - 1 - r;
+                    return (
+                      <tr key={d.key}>
+                        <td>{d.label}</td>
+                        {series.map((s) => (
+                          <td key={s.key} className={s.values[i] ? "" : "is-zero"}>
+                            {fmtNum(s.values[i])}
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </Panel>
       </div>
 
       <div className="lb-stack">
-        <Panel title={`${c("limits_title")} ${status.plan_name || ""}`}>
+        <Panel
+          title={c("ov_plan_title", { plan: status.plan_name || "" })}
+          sub={status.plan ? c("ov_plan_cycle", { n: status.plan.duration_days }) : null}
+        >
+          <div className={`lb-ov-days tone-${tone}`}>
+            {status.expired ? (
+              <b className="is-word">{c("ov_expired")}</b>
+            ) : (
+              <>
+                <b>{fmtNum(status.days_left)}</b>
+                <span>{c("ov_days_left")}</span>
+              </>
+            )}
+          </div>
+          <div className="lb-ov-days-sub">
+            {c("period_expires")} <b className="num">{fmtDate(status.expires_at, lang)}</b>
+          </div>
+          <MatchClock
+            expiresAt={status.expires_at}
+            daysLeft={status.days_left}
+            expired={status.expired}
+            history={status.history}
+            durationDays={status.plan?.duration_days}
+          />
+
+          <div className="lb-ov-sep" />
           {included.map((u) => (
             <LimitMeter key={u.key} label={limLabel(u)} used={u.used} limit={u.limit} />
           ))}
