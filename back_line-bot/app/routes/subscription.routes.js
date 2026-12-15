@@ -15,6 +15,7 @@ module.exports = (app) => {
 
     router.get("/customers", admin, sub.listCustomers);
     router.get("/customers/:id", admin, sub.getCustomer);
+    router.post("/customers/:id/act-as", admin, sub.actAs);
     router.get("/renew/preview", admin, sub.previewRenewal);
     router.post("/renew", admin, sub.renew);
     router.post("/adjust", admin, sub.adjustExpiry);

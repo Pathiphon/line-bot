@@ -12,6 +12,7 @@ import {
   MessageOutlined,
   CrownOutlined,
   UserOutlined,
+  SafetyOutlined,
 } from "@ant-design/icons";
 
 import AppShell, { Notice } from "../../../ui/AppShell";
@@ -22,6 +23,7 @@ import { useCopy } from "../../../ui/copy";
 import { BRAND } from "../../front/siteConfig";
 import configapi from "../../../config/configapi";
 import { TOKEN_KEY_OWNER } from "../../../config/token_key";
+import { actingAs, leaveActAs } from "../../../config/owner/actAs";
 import { OwnerStatusContext, useOwnerStatusLoader } from "./useOwnerStatus";
 import Overview from "./Overview";
 import PlanPage from "./PlanPage";
@@ -37,6 +39,7 @@ const CreateBroadcast = lazy(() => import("../Broadcast/Create_Broadcast"));
 const Account = lazy(() => import("../Account/Account"));
 
 const logout = () => {
+  if (actingAs()) return leaveActAs();
   localStorage.removeItem(TOKEN_KEY_OWNER);
   Cookies.remove(TOKEN_KEY_OWNER);
   window.location.href = "/login";
@@ -133,6 +136,21 @@ export default function OwnerApp() {
     );
   }
 
+  // The operator inside this customer's panel: said on every screen, with the way out.
+  const acting = actingAs();
+  const actStrip = acting && (
+    <div className="lb-actas" role="status">
+      <SafetyOutlined aria-hidden="true" />
+      <span>
+        {c("actas_banner", { name: acting.name || status.owner?.name || "" })}
+        <span className="lb-actas-more"> {c("actas_banner_more")}</span>
+      </span>
+      <button type="button" onClick={leaveActAs}>
+        {c("actas_leave")}
+      </button>
+    </div>
+  );
+
   const gate = (feature, el, Wrap = Legacy) => (f[feature] ? <Wrap>{el}</Wrap> : <LockedFeature planName={status.plan_name} />);
   const owner = status.owner || {};
 
@@ -142,14 +160,19 @@ export default function OwnerApp() {
       <AppShell
         brand={{
           name: owner.name || "LINE Bot",
-          sub: "LINE Bot",
+          sub: acting ? c("actas_sub") : "LINE Bot",
           title: owner.name,
           logo: owner.img_icon ? `${configapi.API_SERVER}${owner.img_icon}` : BRAND.logo,
           plain: !owner.img_icon,
         }}
         nav={nav}
         title={title}
-        notice={notice}
+        notice={
+          <>
+            {actStrip}
+            {notice}
+          </>
+        }
         onLogout={logout}
         barRight={
           <Link to="/login/plan" aria-label={c("nav_plan")} style={{ display: "flex", minWidth: 0 }}>

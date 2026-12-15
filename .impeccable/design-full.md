@@ -480,6 +480,11 @@ Antd buttons themed by `front_line-bot/src/ui/theme.js`; confident and plain.
   - After saving, the form reloads quietly, with no page skeleton.
 - **Dirty check:** the form compares a snapshot of its fields with what was loaded, plus the "picture replaced or removed" flags. Editing a field back to the loaded value makes it clean again.
 
+### Admin: customer usage and acting for a customer
+- **Customers table:** under each row's scorebug, the limits in use as short labels with Kanit counts (amber or red only through `limitTone`); a "บอทตอบ 14 วัน" column with the total and an 84px navy line (green end dot); the LINE channel count rides in the customer subtitle. Actions: ต่ออายุ (primary), หลังบ้าน (opens the customer's panel), แก้ไข. Below 1200px rows stack instead of scrolling the actions away.
+- **Customer drawer** (name click, 680px): identity and chip scorebug, the three actions with one line saying what "เปิดหลังบ้านของลูกค้า" does, then the same `BotActivity` strip and chart as the customer overview and the same `PlanSummary` (days, ruler, limits).
+- **Acting for a customer:** the operator gets a two-hour customer token and the owner panel opens in a new tab. A navy band sits under the top bar on every screen ("โหมดแอดมิน: กำลังแก้หลังบ้านแทน …", the second sentence hidden on phones) with "ออกจากโหมดนี้", which clears the customer session and closes the tab; the rail subtitle reads "แอดมินกำลังแก้แทน". The customer's plan and expiry rules apply unchanged.
+
 ### Broadcast composer width
 The create / edit screen (`.lb-cmp`: form, then the 404px phone column) fills the content area like every other screen up to 1600px, a 1920 screen, and centres beyond that. Its game grid keeps four cards on a laptop and adds cards of about 200px on a wider form rather than stretching them.
 

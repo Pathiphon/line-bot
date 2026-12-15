@@ -1,6 +1,8 @@
 // Plans, renewals and renewal settings. Payment stays manual: the operator records a renewal
 // after the customer's bank transfer arrives.
 const { Op, fn, col } = require("sequelize");
+const jwt = require("jsonwebtoken");
+const authConfig = require("../config/auth.config");
 const db = require("../models");
 const plans = require("../services/plans");
 const broadcastQuota = require("../services/broadcastQuota");
@@ -136,9 +138,12 @@ exports.deletePlan = async (req, res) => {
 
 /* ───────────── Customers & renewals (operator) ───────────── */
 
+const METRIC_FIELDS = ["num_bonustime", "num_bonustime_game", "num_promotion", "num_keyword"];
+const since14 = () => bkkDay(Date.now() - 13 * DAY_MS);
+
 exports.listCustomers = async (req, res) => {
     try {
-        const [owners, planMap, lineCounts] = await Promise.all([
+        const [owners, planMap, lineCounts, replies] = await Promise.all([
             Owner.findAll({
                 attributes: ["id", "name", "username", "img_icon", "img_logo", "status", "subscription_status", "subscription_expires_at", "createdAt"],
                 order: [["createdAt", "DESC"]],
@@ -146,12 +151,23 @@ exports.listCustomers = async (req, res) => {
             }),
             plans.loadPlans(),
             db.line.findAll({ attributes: ["ownerId", [fn("COUNT", col("id")), "n"]], group: ["ownerId"], raw: true }),
+            db.usage.findAll({ where: { date: { [Op.gte]: since14() } }, raw: true }),
         ]);
         const lines = Object.fromEntries(lineCounts.map((l) => [l.ownerId, Number(l.n)]));
+        // Bot replies per customer per day over the last 14 days (all four counts together).
+        const byOwner = {};
+        for (const r of replies) {
+            const total = METRIC_FIELDS.reduce((sum, f) => sum + (Number(r[f]) || 0), 0);
+            (byOwner[r.ownerId] = byOwner[r.ownerId] || {})[r.date] = total;
+        }
+        const days = Array.from({ length: 14 }, (_, i) => bkkDay(Date.now() - (13 - i) * DAY_MS));
+        // What each customer uses against the plan, one owner at a time (a handful of counts each).
+        const usages = await Promise.all(owners.map((o) => usageFor(o.id, planMap.get(String(o.subscription_status).trim()))));
         res.send(
-            owners.map((o) => {
+            owners.map((o, i) => {
                 const plan = planMap.get(String(o.subscription_status).trim());
-                return { ...o, ...statusOf(o, plan), line_channels: lines[o.id] || 0 };
+                const activity = days.map((d) => (byOwner[o.id] && byOwner[o.id][d]) || 0);
+                return { ...o, ...statusOf(o, plan), line_channels: lines[o.id] || 0, usage: usages[i], activity };
             })
         );
     } catch (err) {
@@ -166,11 +182,27 @@ exports.getCustomer = async (req, res) => {
         });
         if (!owner) return fail(res, "ไม่พบลูกค้า", 404);
         const plan = await plans.getPlan(String(owner.subscription_status).trim());
-        const [usage, history] = await Promise.all([
+        const [usage, history, daily] = await Promise.all([
             usageFor(owner.id, plan),
             History.findAll({ where: { ownerId: owner.id }, order: [["createdAt", "DESC"]], limit: 50, raw: true }),
+            db.usage.findAll({ where: { ownerId: owner.id, date: { [Op.gte]: since14() } }, order: [["date", "DESC"]], raw: true }),
         ]);
-        res.send({ owner, plan, ...statusOf(owner, plan), usage, history });
+        res.send({ owner, plan, ...statusOf(owner, plan), usage, history, daily });
+    } catch (err) {
+        fail(res, err);
+    }
+};
+
+// The operator opens a customer's own panel to fix something for them. The token is the customer's,
+// short-lived and marked with the operator who asked for it; the customer's plan and expiry rules still apply.
+exports.actAs = async (req, res) => {
+    try {
+        const owner = await Owner.findByPk(req.params.id, { attributes: ["id", "name", "api_key", "status", "subscription_status"] });
+        if (!owner) return fail(res, "ไม่พบลูกค้า", 404);
+        if (Number(owner.status) !== 0) return fail(res, "บัญชีนี้ถูกปิดอยู่ เปิดใช้งานก่อนจึงจะเข้าได้", 403);
+        const token = jwt.sign({ id: owner.id, actor: req.userId }, authConfig.secret_owner, { expiresIn: 2 * 60 * 60 });
+        console.log(`[act-as] admin ${req.userId} opened the panel of owner ${owner.id}`);
+        res.send({ id: owner.id, name: owner.name, token, api_key: owner.api_key, subscription_status: owner.subscription_status });
     } catch (err) {
         fail(res, err);
     }

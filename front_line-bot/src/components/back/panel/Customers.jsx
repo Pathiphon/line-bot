@@ -2,13 +2,20 @@ import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from
 import { Button, Grid, Input, Segmented, Select } from "antd";
 import Table from "../../../ui/SkTable";
 import { Sk } from "../../../ui/Skeleton";
-import { PlusOutlined, SearchOutlined } from "@ant-design/icons";
+import { ExportOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
 import apiauth from "../../../config/apiauth";
 import configapi from "../../../config/configapi";
 import { useCopy } from "../../../ui/copy";
 import Scorebug from "../../../ui/Scorebug";
-import { fmtDate } from "../../../ui/format";
+import { fmtDate, fmtNum, limitTone } from "../../../ui/format";
+import { Spark } from "../../../ui/TrendChart";
 import RenewDrawer from "./RenewDrawer";
+import CustomerDrawer, { useOpenPanel } from "./CustomerDrawer";
+
+const SHORT = {
+  th: { promotion: "โปร", gameTime: "เวลาเกม", keyword: "คีย์เวิร์ด", broadcast: "Broadcast" },
+  en: { promotion: "Promo", gameTime: "Times", keyword: "Keywords", broadcast: "Broadcast" },
+};
 
 // The customer form is large and only needed once it is opened.
 const Adduser = lazy(() => import("../Home/Adduser"));
@@ -27,8 +34,12 @@ export default function Customers() {
   const [renewing, setRenewing] = useState(null);
   const [editId, setEditId] = useState(null);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [viewing, setViewing] = useState(null);
+  const panel = useOpenPanel();
   const screens = Grid.useBreakpoint();
-  const compact = screens.md === false;
+  // Below 1200px the table would scroll its actions out of view; rows stack instead.
+  const compact = screens.xl === false;
+  const phone = screens.md === false;
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -50,6 +61,11 @@ export default function Customers() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // After a renewal or an edit the open detail follows the fresh row.
+  useEffect(() => {
+    setViewing((v) => (v ? rows.find((r) => r.id === v.id) || null : v));
+  }, [rows]);
 
   const counts = useMemo(
     () => ({
@@ -93,9 +109,13 @@ export default function Customers() {
             {r.img_icon ? <img src={`${configapi.API_SERVER}${r.img_icon}`} alt="" loading="lazy" /> : (r.name || "?").slice(0, 1)}
           </div>
           <div style={{ minWidth: 0 }}>
-            <b>{r.name}</b>
+            <button type="button" className="lb-cust-link" onClick={() => setViewing(r)}>
+              {r.name}
+            </button>
             <small>
               {r.username}
+              {" · "}
+              <span className={r.line_channels ? "" : "lb-muted"}>LINE {r.line_channels}</span>
               {isDisabled(r) && (
                 <>
                   {" · "}
@@ -110,33 +130,65 @@ export default function Customers() {
     {
       title: c("col_status"),
       key: "status",
-      render: (_, r) => (
-        <Scorebug
-          size="row"
-          planCode={r.plan_code}
-          planName={r.plan_name}
-          daysLeft={r.days_left}
-          expired={r.expired}
-          note={fmtDate(r.expires_at, lang)}
-        />
-      ),
+      render: (_, r) => {
+        const on = (r.usage || []).filter((u) => u.limit > 0);
+        return (
+          <div className="lb-cust-status">
+            <Scorebug
+              size="row"
+              planCode={r.plan_code}
+              planName={r.plan_name}
+              daysLeft={r.days_left}
+              expired={r.expired}
+              note={fmtDate(r.expires_at, lang)}
+            />
+            {on.length ? (
+              <div className="lb-cust-lims" aria-label={c("col_usage")}>
+                {on.map((u) => (
+                  <span key={u.key} className={`tone-${limitTone(u.used, u.limit)}`}>
+                    {SHORT[lang][u.key]} <b>{u.used}/{u.limit}</b>
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <div className="lb-cust-lims lb-muted">{c("usage_none")}</div>
+            )}
+          </div>
+        );
+      },
     },
     {
-      title: c("col_line"),
-      key: "line",
-      align: "right",
-      width: 80,
-      render: (_, r) => <span className={`num ${r.line_channels ? "" : "lb-muted"}`}>{r.line_channels}</span>,
+      title: c("col_replies"),
+      key: "replies",
+      width: 140,
+      render: (_, r) => {
+        const total = (r.activity || []).reduce((a, b) => a + b, 0);
+        return (
+          <div className="lb-cust-replies" title={c("col_replies_hint")}>
+            <span className={`num ${total ? "" : "lb-muted"}`}>{fmtNum(total)}</span>
+            {total > 0 && <Spark values={r.activity} />}
+          </div>
+        );
+      },
     },
     {
       title: <span className="lb-visually-hidden">{c("col_actions") || "actions"}</span>,
       key: "actions",
       align: "right",
-      width: 200,
+      width: 290,
       render: (_, r) => (
         <div className="lb-row-actions">
           <Button type="primary" onClick={() => setRenewing(r)}>
             {c("renew")}
+          </Button>
+          <Button
+            icon={<ExportOutlined />}
+            disabled={isDisabled(r)}
+            loading={panel.busyId === r.id}
+            onClick={() => panel.open(r)}
+            title={isDisabled(r) ? c("actas_disabled") : c("actas_hint")}
+          >
+            {c("actas_short")}
           </Button>
           <Button onClick={() => openEditor(r.id)}>{c("edit")}</Button>
         </div>
@@ -144,7 +196,7 @@ export default function Customers() {
     },
   ];
 
-  // Phones get one stacked column so the renew action never scrolls out of reach.
+  // Narrow screens get one stacked column so the renew action never scrolls out of reach.
   const compactColumns = [
     {
       title: c("col_customer"),
@@ -153,6 +205,10 @@ export default function Customers() {
         <div className="lb-stack-cell">
           {columns[0].render(_, r)}
           {columns[1].render(_, r)}
+          <div className="lb-cust-replies-row">
+            <span className="lb-muted">{c("col_replies")}</span>
+            {columns[2].render(_, r)}
+          </div>
           {columns[3].render(_, r)}
         </div>
       ),
@@ -204,7 +260,7 @@ export default function Customers() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-            {compact ? (
+            {phone ? (
               <Select options={filters} value={filter} onChange={setFilter} aria-label={c("filter_label")} style={{ flex: "1 1 140px" }} />
             ) : (
               <Segmented options={filters} value={filter} onChange={setFilter} />
@@ -213,6 +269,11 @@ export default function Customers() {
               {c("add_customer")}
             </Button>
           </div>
+          {panel.errorId && !viewing && (
+            <div className="lb-auth-error" role="alert">
+              {panel.errorText}
+            </div>
+          )}
           {failed ? (
             <div className="lb-empty">
               <p>{c("error_generic")}</p>
@@ -226,12 +287,21 @@ export default function Customers() {
               dataSource={shown}
               loading={loading}
               pagination={shown.length > 20 ? { pageSize: 20, showSizeChanger: false } : false}
-              scroll={compact ? undefined : { x: 760 }}
+              scroll={compact ? undefined : { x: 960 }}
               locale={{ emptyText: <div className="lb-empty">{rows.length ? c("no_match") : c("no_customers")}</div> }}
             />
           )}
         </div>
       </section>
+
+      <CustomerDrawer
+        open={!!viewing}
+        customer={viewing}
+        panel={panel}
+        onClose={() => setViewing(null)}
+        onRenew={(r) => setRenewing(r)}
+        onEdit={(id) => openEditor(id)}
+      />
 
       <RenewDrawer
         open={!!renewing}

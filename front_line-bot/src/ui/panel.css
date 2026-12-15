@@ -1895,3 +1895,210 @@ html.lb-world .lb-savebar-sentinel {
   border-color: transparent;
 }
 
+
+/* ───────── Admin inside a customer's panel ───────── */
+/* A navy band under the top bar on every screen: whose panel this is and the way out. */
+.lb-actas {
+  position: sticky;
+  top: var(--bar-h);
+  z-index: 19;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 28px;
+  background: var(--ink-900);
+  color: #fff;
+  font-size: 14px;
+}
+.lb-actas .anticon {
+  color: var(--rail-text);
+  font-size: 16px;
+}
+.lb-actas button {
+  margin-left: auto;
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--ink-600);
+  background: var(--ink-800);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lb-actas button:hover {
+  background: var(--ink-700);
+}
+@media (max-width: 1023px) {
+  .lb-actas {
+    padding: 9px 16px;
+  }
+}
+@media (max-width: 767px) {
+  .lb-actas-more {
+    display: none;
+  }
+}
+
+/* ───────── Admin: customer usage ───────── */
+.lb-cust-link {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink-900);
+  cursor: pointer;
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.lb-cust-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lb-cust-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.lb-cust-lims {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 13px;
+  color: var(--ink-500);
+  font-family: var(--font-ui);
+}
+.lb-cust-lims span {
+  white-space: nowrap;
+}
+.lb-cust-lims b {
+  font-family: var(--font-num);
+  font-weight: 600;
+  color: var(--ink-900);
+}
+.lb-cust-lims .tone-amber b {
+  color: var(--amber-ink);
+}
+.lb-cust-lims .tone-red b {
+  color: var(--red-ink);
+}
+.lb-cust-replies {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lb-cust-replies-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.lb-cust-replies .num {
+  font-weight: 600;
+  min-width: 28px;
+  text-align: right;
+}
+.lb-cust-replies .lb-ov-spark {
+  width: 84px;
+  height: 24px;
+  margin: 0;
+  flex: none;
+}
+.lb-cust-replies .lb-ov-spark path {
+  stroke: var(--ink-900);
+}
+.lb-cust-replies .lb-ov-spark circle {
+  fill: var(--live);
+  stroke: var(--live-ink);
+}
+
+/* Customer drawer */
+.lb-cust-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+}
+.lb-avatar--lg {
+  width: 48px;
+  height: 48px;
+  font-size: 18px;
+}
+.lb-cust-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-right: auto;
+}
+.lb-cust-name b {
+  font-size: 17px;
+  font-weight: 600;
+}
+.lb-cust-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+.lb-cust-hint {
+  font-size: 13px;
+  color: var(--ink-400);
+  margin: 8px 0 0;
+}
+.lb-cust-hint.is-error {
+  color: var(--red-ink);
+}
+.lb-cust-section {
+  border-top: 1px solid var(--line-soft);
+  margin-top: 20px;
+  padding-top: 18px;
+}
+.lb-cust-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.lb-cust-head h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+.lb-cust-head .lb-muted {
+  font-size: 13px;
+}
+.lb-cust-chart {
+  margin-top: 16px;
+}
+.lb-cust-loading {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+.lb-cust .lb-ov-cell {
+  padding: 12px 14px 10px;
+}
+.lb-cust .lb-ov-cell-value {
+  font-size: 26px;
+}
+@media (max-width: 560px) {
+  .lb-cust .lb-ov-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lb-cust .lb-ov-cell:nth-child(3) {
+    border-left: 0;
+  }
+  .lb-cust .lb-ov-cell:nth-child(n + 3) {
+    border-top: 1px solid var(--line-soft);
+  }
+}

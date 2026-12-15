@@ -2,6 +2,7 @@ import { notification } from "antd";
 import Cookies from "js-cookie";
 import { TOKEN_KEY_OWNER } from "../token_key";
 import { suppressNextErrors } from "../../Toast/OpenNotification";
+import { actingAs } from "./actAs";
 
 const th = () => !(localStorage.getItem("i18nextLngAdmin") || "th").startsWith("en");
 
@@ -26,9 +27,11 @@ export default function handleOwnerError(error) {
       duration: 4,
     });
   } else if (status === 403) {
+    // An operator's two-hour pass into this panel ran out: back to the admin side, not the customer login.
+    const back = actingAs() ? "/admin" : "/login";
     Cookies.remove(TOKEN_KEY_OWNER);
     localStorage.removeItem(TOKEN_KEY_OWNER);
-    window.location.href = "/login";
+    window.location.href = back;
   }
   return Promise.reject(error);
 }
