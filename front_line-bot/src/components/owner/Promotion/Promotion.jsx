@@ -1,16 +1,16 @@
-import React, { useContext, useMemo, useState, useEffect } from "react";
+import React, { useCallback, useContext, useMemo, useState, useEffect } from "react";
 import apiauth from "../../../config/owner/apiauth";
 import {
   HolderOutlined,
   EditOutlined,
   DeleteOutlined,
+  MobileOutlined,
   PlusOutlined,
 } from "@ant-design/icons";
-import { Link } from "react-router-dom";
 import Swal from "sweetalert2";
 import config from "../../../config/configapi";
 import imageEmpty from "../../../image/emptyimg.png";
-import { Button, Badge, Switch } from "antd";
+import { Button, Switch } from "antd";
 import Table from "../../../ui/SkTable";
 import OpenNotification from "../../../Toast/OpenNotification";
 import { useTranslation } from "react-i18next";
@@ -28,6 +28,8 @@ import { CSS } from "@dnd-kit/utilities";
 import { DndContext } from "@dnd-kit/core";
 import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import AddPromotion from "./AddPromotion";
+import PromotionChat from "./PromotionChat";
+import { useCopy } from "../../../ui/copy";
 import { overPlanIds, OverPlanNote } from "../../../ui/overPlan";
 import { getLimit } from "../../../config/owner/subscriptionLimits";
 import { useCookies } from "react-cookie";
@@ -113,10 +115,15 @@ export default function Promotion() {
   const [allPromotionBackup, setAllPromotionBackup] = useState([]);
   const [loading, setLoading] = useState(true);
   const [getId, setGetId] = useState(null);
-  const [inputSearch, setInputSearch] = useState("");
   const [isModalPromotion, setIsModalPromotion] = useState(false);
   const [editingOrderId, setEditingOrderId] = useState(null);
   const [editingOrderValue, setEditingOrderValue] = useState("");
+  // The chat beside the list: the shop, the promotion to bring into view, and the panel on small screens.
+  const { c } = useCopy();
+  const [owner, setOwner] = useState(null);
+  const [at, setAt] = useState(null);
+  const [phone, setPhone] = useState(false);
+  const closePhone = useCallback(() => setPhone(false), []);
 
   const [cookies] = useCookies([TOKEN_KEY_OWNER]);
   const ownerCK = cookies[TOKEN_KEY_OWNER];
@@ -128,6 +135,11 @@ export default function Promotion() {
   const over = overPlanIds(allPromotionBackup, sendable);
   const openCount = allPromotionBackup.filter((p) => p.status === 0).length;
   const byPlan = limit <= CARDS_PER_MESSAGE;
+  const sent = allPromotionBackup.filter((p) => p.status === 0 && !over.includes(p.id));
+  // Pressing a row anywhere but its controls shows that card in the chat.
+  const onRow = (record) => ({
+    onClick: (e) => !e.target.closest("button,input,[title]") && setAt({ id: record.id }),
+  });
 
   const onDragEnd = ({ active, over }) => {
     if (over && active.id !== over.id) {
@@ -162,6 +174,10 @@ export default function Promotion() {
 
   useEffect(() => {
     get_AllPromotion();
+    apiauth
+      .get("api/game_provider/previewOwner")
+      .then((res) => setOwner(res.data))
+      .catch(() => setOwner({}));
   }, []);
 
   const get_AllPromotion = async () => {
@@ -267,13 +283,14 @@ export default function Promotion() {
     {
       key: "sort",
       align: "center",
-      width: 80,
+      width: 44,
       render: () => <DragHandle />,
       responsive: ["md"],
     },
     {
       title: `${t("no_number")}`,
-      width: "5%",
+      align: "center",
+      width: 64,
       render: (_, record, index) => {
         const isEditing = editingOrderId === record.order;
         return isEditing ? (
@@ -341,10 +358,11 @@ export default function Promotion() {
     {
       title: `${t("image")}`,
       dataIndex: "img_promotion",
+      width: 116,
 
       render: (img_promotion) => (
         <LazyLoadImage
-          className="h-24 lg:h-36 object-contain m-0 rounded-md"
+          className="h-24 object-contain m-0 rounded-md"
           alt=""
           src={
             `${URL_HOST}${img_promotion}` !== null
@@ -366,27 +384,26 @@ export default function Promotion() {
     {
       title: `${t("reply_message")}`,
       dataIndex: "content_txt",
-      width: "40%",
       render: (content_txt) => (
-        <textarea
-          rows={5}
-          className="w-full border-0 bg-transparent"
+        <div
           style={{
+            maxHeight: 102,
+            overflow: "auto",
             fontSize: 13,
             lineHeight: 1.55,
-            color: "var(--ink-900)",
             padding: "0 8px",
-            resize: "none",
+            whiteSpace: "pre-wrap",
+            overflowWrap: "anywhere",
           }}
-          value={content_txt}
-          disabled
-        ></textarea>
+        >
+          {content_txt}
+        </div>
       ),
     },
     {
       title: `${t("status")}`,
       dataIndex: "status",
-      width: "5%",
+      width: 92,
       align: "center",
       render: (status, allPromotion) => (
         <div className="lb-over-cell">
@@ -410,7 +427,7 @@ export default function Promotion() {
       align: "center",
       dataIndex: "id",
       key: "id",
-      width: "15%",
+      width: 136,
       render: (id, allPromotion, index) => (
         <div className="lb-row-actions" style={{ alignItems: "center" }}>
           <Button
@@ -436,6 +453,7 @@ export default function Promotion() {
 
   const ChangeStatus = async (status, id) => {
     const newStatus = status === 0 ? 1 : 0; // toggle 0↔1
+    if (newStatus === 0) setAt({ id });
 
     // 1. อัปเดต UI ทันที ไม่ต้องรอ API
     setAllPromotionBackup((prev) =>
@@ -460,97 +478,78 @@ export default function Promotion() {
     }
   };
   return (
-    <div>
-      {isModalPromotion ? (
-        <AddPromotion
-          isModalPromotion={isModalPromotion}
-          showModalPromotion={showModalPromotion}
-          get_AllPromotion={get_AllPromotion}
-          allPromotion={allPromotionBackup}
-          getId={getId}
-        />
-      ) : (
-        <></>
-      )}
-      <PageToolbar
-        meter={{
-          label: t("promotion"),
-          used: allPromotion.length,
-          limit: limit,
-        }}
-        hint={
-          <KeywordHint
-            text={t("use_keyword_promotion")}
-            keyword="PROMOTION"
+    <div className="lb-gp lb-kw lb-pr">
+      <div className="lb-panel lb-pr-list">
+        {isModalPromotion ? (
+          <AddPromotion
+            isModalPromotion={isModalPromotion}
+            showModalPromotion={showModalPromotion}
+            get_AllPromotion={get_AllPromotion}
+            allPromotion={allPromotionBackup}
+            getId={getId}
           />
-        }
-      >
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={showModalPromotion}
-          disabled={allPromotion.length >= limit || readOnly()}
+        ) : (
+          <></>
+        )}
+        <PageToolbar
+          meter={{
+            label: t("promotion"),
+            used: allPromotion.length,
+            limit: limit,
+          }}
+          hint={
+            <KeywordHint
+              text={t("use_keyword_promotion")}
+              keyword="PROMOTION"
+            />
+          }
         >
-          {t("add")} {t("promotion")}
-        </Button>
-      </PageToolbar>
-      {over.length > 0 && (
-        <OverPlanNote>
-          {t(byPlan ? "over_note_promotion" : "over_note_line", {
-            open: openCount,
-            limit: sendable,
-          })}
-        </OverPlanNote>
-      )}
-      {/* <TextField
-        className="bg-white rounded-md"
-        name="password"
-        size="small"
-        color="secondary"
-        id="outlined-textarea"
-        autoComplete="off"
-        label={"Keyword/Content"}
-        InputProps={{
-          endAdornment: <SearchIcon position="end"></SearchIcon>,
-        }}
-        fullWidth
-        value={inputSearch}
-        onChange={(e) => {
-          const currValue = e.target.value;
-          setInputSearch(currValue);
-          const filteredData = allPromotion.filter(
-            (entry) =>
-              entry.keyword
-                .toLowerCase()
-                .includes(currValue.toLowerCase()) ||
-              entry.content.toLowerCase().includes(currValue.toLowerCase()),
-          );
-          setAllPromotionBackup(filteredData);
-        }}
-      /> */}
-      <DndContext modifiers={[restrictToVerticalAxis]} onDragEnd={onDragEnd}>
-        <SortableContext
-          items={allPromotionBackup.map((i) => i.id)}
-          strategy={verticalListSortingStrategy}
-        >
-          <Table
-            rowKey="id"
-            scroll={{
-              x: 800,
-            }}
-            components={{
-              body: {
-                row: Row,
-              },
-            }}
-            className="table-striped-rows"
-            pagination={false}
-            columns={columns_allKeyword}
-            dataSource={allPromotionBackup}
-            loading={loading}
-          />
-        </SortableContext>
-      </DndContext>
+          <Button className="lb-gp-see" icon={<MobileOutlined />} onClick={() => setPhone(true)}>
+            {c("kw_see")}
+          </Button>
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={showModalPromotion}
+            disabled={allPromotion.length >= limit || readOnly()}
+          >
+            {t("add")} {t("promotion")}
+          </Button>
+        </PageToolbar>
+        {over.length > 0 && (
+          <OverPlanNote>
+            {t(byPlan ? "over_note_promotion" : "over_note_line", {
+              open: openCount,
+              limit: sendable,
+            })}
+          </OverPlanNote>
+        )}
+        <DndContext modifiers={[restrictToVerticalAxis]} onDragEnd={onDragEnd}>
+          <SortableContext
+            items={allPromotionBackup.map((i) => i.id)}
+            strategy={verticalListSortingStrategy}
+          >
+            <Table
+              rowKey="id"
+              scroll={{
+                x: 560,
+              }}
+              components={{
+                body: {
+                  row: Row,
+                },
+              }}
+              className="table-striped-rows"
+              pagination={false}
+              columns={columns_allKeyword}
+              dataSource={allPromotionBackup}
+              loading={loading}
+              onRow={onRow}
+            />
+          </SortableContext>
+        </DndContext>
+      </div>
+      <PromotionChat owner={owner} items={loading ? null : sent} at={at} open={phone} onClose={closePhone} />
     </div>
   );
 }

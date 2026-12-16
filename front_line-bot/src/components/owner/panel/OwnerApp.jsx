@@ -196,7 +196,7 @@ export default function OwnerApp() {
           <Route path="/setting" element={<Legacy><HomeOwner /></Legacy>} />
           <Route path="/game_setting" element={<Bare><Game /></Bare>} />
           <Route path="/game_setting/:providerSettingId" element={<Bare><GameDetail /></Bare>} />
-          <Route path="/promotion" element={gate("promotion", <Promotion />)} />
+          <Route path="/promotion" element={gate("promotion", <Promotion />, Bare)} />
           <Route path="/keyword" element={gate("keyword", <Keyword />, Bare)} />
           <Route path="/keyword/new" element={gate("keyword", <KeywordEdit key="new" />, Bare)} />
           <Route path="/keyword/edit/:id" element={gate("keyword", <KeywordEdit key="edit" />, Bare)} />

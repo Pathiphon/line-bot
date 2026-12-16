@@ -79,7 +79,8 @@ export function GameCard({ g, L }) {
 }
 
 // `art` replaces the picture where there is none of the customer's own to show (the plan page).
-export function PromoCard({ p, art, owner, L }) {
+// onBonus: the card's button can be pressed.
+export function PromoCard({ p, art, owner, L, onBonus }) {
   return (
     <div className="lb-ph-card" style={{ background: owner.theme_color || "#4d0000" }}>
       <div style={{ position: "relative" }}>
@@ -87,7 +88,13 @@ export function PromoCard({ p, art, owner, L }) {
         <span className="lb-ph-hot">HOT</span>
       </div>
       <div className="lb-ph-promo-foot">
-        <span>{L.bonus}</span>
+        {onBonus ? (
+          <button type="button" onClick={onBonus}>
+            {L.bonus}
+          </button>
+        ) : (
+          <span>{L.bonus}</span>
+        )}
       </div>
     </div>
   );

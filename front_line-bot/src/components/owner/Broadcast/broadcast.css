@@ -1424,7 +1424,7 @@
   justify-content: center;
   padding: 1.1em 1.4em 1.2em;
 }
-.lb-ph-promo-foot span {
+.lb-ph-promo-foot :is(span, button) {
   width: 80%;
   height: 2.6em;
   display: flex;
@@ -1435,6 +1435,40 @@
   background: linear-gradient(0deg, rgba(215, 215, 215, 0.18), rgba(66, 66, 66, 0.35));
   color: #fff;
   font-size: 1.1em;
+}
+.lb-ph-promo-foot button {
+  font-family: inherit;
+  cursor: pointer;
+}
+.lb-ph-promo-foot button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+/* The promotion page: its table beside the chat. */
+.lb-pr-list {
+  min-width: 0;
+  padding: 20px;
+}
+.lb-pr-list .ant-table-cell {
+  padding-inline: 8px !important;
+}
+@media (min-width: 1280px) and (max-width: 1400px) {
+  .lb-gp.lb-pr {
+    grid-template-columns: minmax(0, 1fr) 356px;
+  }
+  .lb-pr-list {
+    padding: 16px;
+  }
+}
+.lb-pr-list .ant-table-row {
+  cursor: pointer;
+}
+.lb-pr-card {
+  flex: none;
+  scroll-snap-align: start;
+}
+.lb-pr-said {
+  white-space: pre-wrap;
 }
 .lb-ph-input {
   flex: none;

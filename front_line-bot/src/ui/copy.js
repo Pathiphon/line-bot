@@ -665,6 +665,9 @@ const COPY = {
     kw_x_IMAGE_TYPE: "ใช้ไฟล์ JPG, PNG หรือ WebP",
     kw_x_IMAGE_BAD: "เปิดรูปนี้ไม่ได้ ลองใช้ไฟล์อื่น",
     kw_x_KEYWORD_GONE: "คีย์เวิร์ดนี้ถูกลบไปแล้ว",
+    // promotions
+    pr_note: "ลองกดปุ่มในการ์ดได้ ไม่มีอะไรถูกส่งจริง เห็นเฉพาะโปรที่เปิดอยู่",
+    pr_note_none: "เปิดโปรอย่างน้อย 1 รายการ การ์ดจะขึ้นตรงนี้",
     // a keyword in the broadcast composer
     bk_choose: "เลือกคีย์เวิร์ดที่จะส่ง",
     bk_keep: "ใช้ “{word}” ต่อ",
@@ -1459,6 +1462,9 @@ const COPY = {
     kw_x_IMAGE_TYPE: "Use a JPG, PNG or WebP file",
     kw_x_IMAGE_BAD: "This picture cannot be opened. Try another file.",
     kw_x_KEYWORD_GONE: "This keyword has been deleted",
+    // promotions
+    pr_note: "Try the buttons; nothing is really sent. Only open promotions are shown.",
+    pr_note_none: "Open at least one promotion and its card shows up here",
     // a keyword in the broadcast composer
     bk_choose: "Choose the keyword to send",
     bk_keep: "Keep “{word}”",
