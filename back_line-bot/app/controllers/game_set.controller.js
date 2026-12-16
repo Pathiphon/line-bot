@@ -206,7 +206,7 @@ exports.getPreviewOwner = async (req, res) => {
     try {
         const o = await db.owners.findOne({
             where: { id: req.id },
-            attributes: ["id", "name", "img_icon", "img_firstcard", "header_txt", "contant_txt", "theme_color", "language"],
+            attributes: ["id", "name", "img_icon", "img_logo", "img_firstcard", "header_txt", "contant_txt", "theme_color", "language"],
             include: [
                 { model: db.button, as: "buttonLogin", attributes: ["img_button"] },
                 { model: db.button, as: "buttonRegis", attributes: ["img_button"] },
@@ -216,6 +216,7 @@ exports.getPreviewOwner = async (req, res) => {
         res.send({
             name: o.name,
             img_icon: o.img_icon,
+            img_logo: o.img_logo,
             img_firstcard: o.img_firstcard,
             header_txt: o.header_txt,
             contant_txt: o.contant_txt,

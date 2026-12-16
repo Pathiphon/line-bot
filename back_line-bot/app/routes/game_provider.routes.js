@@ -2,6 +2,7 @@ const { authJwt } = require("../middleware");
 module.exports = (app) => {
     const game_provider = require("../controllers/game_provider.controller");
     const owner_provider_setting =require("../controllers/owner_provider_setting.controller");
+    const game_set = require("../controllers/game_set.controller");
 
     var router = require("express").Router();
 
@@ -22,7 +23,11 @@ module.exports = (app) => {
     router.get('/allProviderOnOwner/:ownerId', authJwt.verifyTokenHeaderOwner, owner_provider_setting.getAllProviderOnOwner)
     router.put('/updateOrderOwnerProvider', authJwt.verifyTokenHeaderOwner, owner_provider_setting.updateOrderOwnerProvider)
     router.put('/updateStatusOwnerProvider/:id', authJwt.verifyTokenHeaderOwner, owner_provider_setting.updateStatusOwnerProvider)
+    router.put('/updateStatusManyOwnerProvider', authJwt.verifyTokenHeaderOwner, owner_provider_setting.updateStatusManyOwnerProvider)
     router.put('/updateNumberOwnerProvider', authJwt.verifyTokenHeaderOwner, owner_provider_setting.updateNumberOwnerProvider)
+
+    // What the chat preview draws (pictures, colours, first card); every plan has it.
+    router.get('/previewOwner', authJwt.verifyTokenHeaderOwner, game_set.getPreviewOwner)
 
     router.post('/GetOneProviderOwner/:providerSettingId', authJwt.verifyTokenHeaderOwnerRead, owner_provider_setting.GetOneProviderOwner)
     router.put('/updateNumberProviderByOwner/:providerSettingId', authJwt.verifyTokenHeaderOwner, owner_provider_setting.updateNumberProviderByOwner)
