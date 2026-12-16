@@ -173,20 +173,22 @@ const replyToPostback = async (event, { token, OwnerData, ownerId, planCode }) =
     if (await plans.planAllows(planCode, 'gameTime')) {
         // ช่วงเวลาเกมตั้งเป็นเวลาไทย จึงเทียบกับเวลาไทยเสมอ ไม่ว่าเครื่อง server จะตั้ง time zone ไหน
         const currentTime = bkkClock();
+        // ชุดที่จบ 23:59 ใช้ได้จนหมดวัน จึงเทียบเวลาจบกับ 23:59:00 ตลอดนาทีสุดท้าย
+        const endClock = currentTime > '23:59:00' ? '23:59:00' : currentTime;
         // เฉพาะช่วงเวลาที่อยู่ในจำนวนของแพ็ก ส่วนที่เกินเก็บไว้แต่ไม่ใช้
         const findOneGameTime = await planItems.findOpenGameTime(providerSettingData.id, planCode, {
             [Op.or]: [
                 // ปกติ: start <= now <= end
                 {
                     start_time: { [Op.lte]: currentTime },
-                    end_time: { [Op.gte]: currentTime },
+                    end_time: { [Op.gte]: endClock },
                 },
                 // ข้ามคืน: now >= start หรือ now <= end
                 {
                     start_time: { [Op.gt]: col('end_time') }, // slot ข้ามคืน
                     [Op.or]: [
                         { start_time: { [Op.lte]: currentTime } },
-                        { end_time: { [Op.gte]: currentTime } },
+                        { end_time: { [Op.gte]: endClock } },
                     ],
                 },
             ],
@@ -217,36 +219,37 @@ const replyToPostback = async (event, { token, OwnerData, ownerId, planCode }) =
                 await replyMessage(token, event.replyToken, flexMessage);
                 return;
             }
-        } else {
-            const findAllGameSetting = await db.owner_game_setting.findAll({
-                include: [
-                    {
-                        model: db.games,
-                        as: "game",
-                        attributes: ["game_name", "img_game", "hex_color"],
-                    },
-                ],
-                where: {
-                    providerSettingId: providerSettingData.id,
+        }
+
+        // No game time now, or one whose games are all gone: the games the customer chose.
+        const findAllGameSetting = await db.owner_game_setting.findAll({
+            include: [
+                {
+                    model: db.games,
+                    as: "game",
+                    attributes: ["game_name", "img_game", "hex_color"],
                 },
-                order: [['order', 'ASC']],
+            ],
+            where: {
+                providerSettingId: providerSettingData.id,
+            },
+            order: [['order', 'ASC']],
+        });
+        if (findAllGameSetting.length > 0) {
+            const flexMessage = generateRandomNumberFlex({
+                items: findAllGameSetting,
+                data: {
+                    img_provider: providerSettingData.game_provider.img_provider,
+                    altText: `BONUSTIME_${providerName.toUpperCase()}`
+                },
+                BASE_URL: BASE_URL,
+                OwnerData: OwnerData,
+                providerSettingData: providerSettingData,
+                type: 1
             });
-            if (findAllGameSetting.length > 0) {
-                const flexMessage = generateRandomNumberFlex({
-                    items: findAllGameSetting,
-                    data: {
-                        img_provider: providerSettingData.game_provider.img_provider,
-                        altText: `BONUSTIME_${providerName.toUpperCase()}`
-                    },
-                    BASE_URL: BASE_URL,
-                    OwnerData: OwnerData,
-                    providerSettingData: providerSettingData,
-                    type: 1
-                });
-                usageCounter.add("num_bonustime_game", OwnerData.id);
-                await replyMessage(token, event.replyToken, flexMessage);
-                return
-            }
+            usageCounter.add("num_bonustime_game", OwnerData.id);
+            await replyMessage(token, event.replyToken, flexMessage);
+            return
         }
     }
 

@@ -47,7 +47,7 @@ const providerSettings = makeStore((ownerId) =>
             },
         ],
         where: { status: 0, ownerId },
-        order: [["order", "ASC"]],
+        order: [["order", "ASC"], ["id", "ASC"]], // as the customer's list page orders them
     })
 );
 
