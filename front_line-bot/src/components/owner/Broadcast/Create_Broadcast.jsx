@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import "./broadcast.css";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { Button, ConfigProvider, DatePicker, Input, Modal, Select, TimePicker } from "antd";
+import { Button, ConfigProvider, DatePicker, Input, Modal, Select } from "antd";
 import { AppstoreOutlined, ArrowLeftOutlined, GiftOutlined, PictureOutlined } from "@ant-design/icons";
 import enUS from "antd/locale/en_US";
 import thTH from "antd/locale/th_TH";
@@ -16,6 +16,8 @@ import apiauth from "../../../config/owner/apiauth";
 import apiForm from "../../../config/owner/apiForm";
 import OpenNotification from "../../../Toast/OpenNotification";
 import { readOnly } from "../../../ui/PageToolbar";
+import TimeField from "../../../ui/TimeField";
+import { useCopy } from "../../../ui/copy";
 import { BODY, defaultDraft } from "./ComposerBodies";
 import PhonePreview from "./PhonePreview";
 import { CARDS_PER_SEND } from "./GameSetDrawer";
@@ -73,6 +75,7 @@ export default function Create_Broadcast() {
   const navigate = useNavigate();
   const location = useLocation();
   const { t, i18n } = useTranslation();
+  const { c } = useCopy();
   const lang = i18n.language === "th" ? "th" : "en";
   const { id: editParam } = useParams();
   const editId = editParam ? Number(editParam) : null;
@@ -468,7 +471,7 @@ export default function Create_Broadcast() {
                         </label>
                         <label className="lb-cmp-field">
                           <span className="lb-cmp-label">{t("bc_send_time")}</span>
-                          <TimePicker id="bc-time" value={time} onChange={setTime} format="HH:mm" placeholder={t("select_time")} needConfirm={false} />
+                          <TimeField id="bc-time" value={time ? time.format("HH:mm") : null} onChange={(v) => setTime(dayjs(v, "HH:mm"))} label={c("tf_send")} />
                         </label>
                       </div>
                     ) : (
@@ -476,7 +479,7 @@ export default function Create_Broadcast() {
                         <div className="lb-cmp-daily">
                           <label className="lb-cmp-field">
                             <span className="lb-cmp-label">{t("bc_daily_time")}</span>
-                            <TimePicker id="bc-time" value={time} onChange={setTime} format="HH:mm" placeholder={t("select_time")} needConfirm={false} />
+                            <TimeField id="bc-time" value={time ? time.format("HH:mm") : null} onChange={(v) => setTime(dayjs(v, "HH:mm"))} label={c("tf_send")} />
                           </label>
                           <label className="lb-cmp-field">
                             <span className="lb-cmp-label">{t("bc_start_date")}</span>

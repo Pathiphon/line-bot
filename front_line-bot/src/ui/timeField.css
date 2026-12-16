@@ -1,0 +1,265 @@
+/* ───────── Time field: looks like the date fields beside it ───────── */
+.lb-tf {
+  position: relative;
+  display: block;
+}
+.lb-tf > input {
+  width: 100%;
+  height: 40px;
+  padding: 0 calc(var(--field-cap) + 8px) 0 11px;
+  border: 1px solid var(--field-line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--field-shadow);
+  color: var(--ink-900);
+  font: 500 15px var(--font-num);
+  cursor: pointer;
+}
+.lb-tf > input::placeholder {
+  color: var(--ink-400);
+  font: 400 14px var(--font-ui);
+}
+.lb-tf > input:hover {
+  border-color: var(--field-line-hover);
+  box-shadow: var(--field-shadow-hover);
+}
+.lb-tf > input:focus,
+.lb-tf > input[aria-expanded="true"] {
+  border-color: var(--ink-900);
+  outline: none;
+  box-shadow: var(--field-ring), var(--field-shadow);
+}
+.lb-tf > input.is-bad {
+  border-color: var(--red);
+}
+.lb-tf > input:disabled {
+  border-color: var(--line);
+  background: var(--surface-sunk);
+  box-shadow: none;
+  color: var(--rail-muted);
+  cursor: not-allowed;
+}
+.lb-tf-cap {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  right: 1px;
+  width: var(--field-cap);
+  display: grid;
+  place-items: center;
+  background: var(--surface-sunk);
+  border-left: 1px solid var(--line);
+  border-radius: 0 calc(var(--r-md) - 1px) calc(var(--r-md) - 1px) 0;
+  color: var(--ink-900);
+  font-size: 15px;
+  pointer-events: none;
+}
+
+/* ───────── The sheet with the two large digits ───────── */
+.lb-app.lb-tp-root {
+  position: fixed;
+  z-index: 1200;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  background: none;
+}
+.lb-tp-bg {
+  display: none;
+}
+.lb-tp {
+  position: fixed;
+  width: 296px;
+  padding: 14px 16px 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px rgba(14, 26, 43, 0.08), 0 18px 44px rgba(14, 26, 43, 0.24);
+  animation: lb-tp 0.22s var(--ease-out);
+}
+@keyframes lb-tp {
+  from {
+    transform: translateY(-8px);
+  }
+}
+.lb-tp p {
+  margin: 0;
+  text-align: center;
+}
+.lb-tp .lb-tp-label {
+  display: none;
+  margin-bottom: 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.lb-tp-digits {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.lb-tp-digits > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.lb-tp-digits > b {
+  padding-bottom: 8px;
+  color: var(--ink-400);
+  font: 500 40px/1 var(--font-num);
+}
+.lb-tp-digits input {
+  width: 108px;
+  height: 76px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--ground);
+  color: var(--ink-900);
+  caret-color: var(--ink-900);
+  font: 600 54px/1 var(--font-num);
+  letter-spacing: -0.01em;
+  text-align: center;
+  cursor: text;
+}
+.lb-tp-digits input:focus {
+  outline: 2px solid var(--ink-900);
+  outline-offset: -1px;
+  background: var(--surface);
+}
+.lb-app .lb-tp-digits input::selection {
+  background: #cfd9e4;
+  color: var(--ink-900);
+}
+.lb-tp-digits input.is-bad {
+  outline: 2px solid var(--red);
+  outline-offset: -1px;
+  background: var(--red-tint);
+}
+.lb-tp-digits button {
+  display: grid;
+  place-items: center;
+  width: 108px;
+  height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink-500);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: rgba(14, 26, 43, 0.12);
+}
+/* Only where there is a real pointer: on touch, hover would stay on after the finger has left. */
+@media (hover: hover) {
+  .lb-tp-digits input:not(:focus):hover {
+    background: #e3e9ef;
+  }
+  .lb-tp-digits button:hover {
+    background: var(--ground);
+    color: var(--ink-900);
+  }
+  .lb-tp-digits button:active {
+    background: #dfe6ee;
+  }
+}
+.lb-tp .lb-tp-hint {
+  min-height: 20px;
+  margin: 4px 0 12px;
+  color: var(--ink-400);
+  font-size: 13px;
+}
+.lb-tp .lb-tp-hint.is-bad {
+  color: var(--red-ink);
+  font-weight: 500;
+}
+.lb-tp-quick {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.lb-tp-quick button {
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--ink-900);
+  font: 500 13px var(--font-num);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .lb-tp-quick button:hover {
+    background: var(--surface-sunk);
+  }
+}
+.lb-tp-quick button[aria-pressed="true"] {
+  background: var(--ink-900);
+  border-color: var(--ink-900);
+  color: #fff;
+}
+.lb-tp .lb-tp-ok {
+  margin-top: 12px;
+}
+
+@media (max-width: 767px) {
+  .lb-tp-bg {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(14, 26, 43, 0.45);
+    animation: lb-tp-fade 0.2s;
+  }
+  .lb-tp {
+    left: 0;
+    right: 0;
+    width: auto;
+    padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+    animation: lb-tp-up 0.3s var(--ease-out);
+  }
+  .lb-tp .lb-tp-label {
+    display: block;
+  }
+  .lb-tp-digits {
+    gap: 12px;
+  }
+  .lb-tp-digits input,
+  .lb-tp-digits button {
+    width: 124px;
+  }
+  .lb-tp-digits input {
+    height: 80px;
+  }
+  .lb-tp-digits button {
+    height: 44px;
+  }
+  .lb-tp-quick {
+    gap: 8px;
+  }
+  .lb-tp-quick button {
+    height: 44px;
+    font-size: 15px;
+  }
+  .lb-tp .lb-tp-ok {
+    height: 48px;
+  }
+}
+@keyframes lb-tp-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes lb-tp-up {
+  from {
+    transform: translateY(40px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-tp,
+  .lb-tp-bg {
+    animation: none;
+  }
+}

@@ -281,6 +281,20 @@ const COPY = {
     fit_use_original: "ใช้รูปเดิม",
     fit_apply: "ใช้รูปนี้",
     brand_admin_sub: "ผู้ดูแลระบบ",
+    // time field
+    tf_none: "ยังไม่ตั้ง",
+    tf_hour: "ชั่วโมง",
+    tf_minute: "นาที",
+    tf_hour_up: "เพิ่มชั่วโมง",
+    tf_hour_down: "ลดชั่วโมง",
+    tf_minute_up: "เพิ่มนาที",
+    tf_minute_down: "ลดนาที",
+    tf_hint: "พิมพ์ตัวเลขได้เลย เช่น 2030",
+    tf_hint_touch: "แตะที่ตัวเลขเพื่อพิมพ์เอง",
+    tf_bad_hour: "ชั่วโมงใส่ได้ 00 ถึง 23",
+    tf_bad_minute: "นาทีใส่ได้ 00 ถึง 59",
+    tf_use: "ใช้เวลานี้",
+    tf_send: "เวลาส่ง",
   },
   en: {
     nav_overview: "Overview",
@@ -550,6 +564,20 @@ const COPY = {
     fit_stage_label: "Image position area. Use the arrow keys to move.",
     fit_use_original: "Keep original",
     fit_apply: "Use this image",
+    // time field
+    tf_none: "Not set",
+    tf_hour: "Hour",
+    tf_minute: "Minute",
+    tf_hour_up: "One hour later",
+    tf_hour_down: "One hour earlier",
+    tf_minute_up: "Later minute",
+    tf_minute_down: "Earlier minute",
+    tf_hint: "Just type the digits, e.g. 2030",
+    tf_hint_touch: "Tap the digits to type",
+    tf_bad_hour: "Hours go from 00 to 23",
+    tf_bad_minute: "Minutes go from 00 to 59",
+    tf_use: "Use this time",
+    tf_send: "Send time",
   },
 };
 
@@ -559,7 +587,7 @@ export const useCopy = () => {
   const dict = COPY[lang];
   const c = (key, vars) => {
     let s = dict[key] ?? COPY.th[key] ?? key;
-    if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, v);
+    if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(v);
     return s;
   };
   return { c, lang };

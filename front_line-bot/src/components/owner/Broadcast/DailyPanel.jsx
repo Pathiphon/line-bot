@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Modal, TimePicker, DatePicker, Tooltip, ConfigProvider, Grid } from "antd";
+import { Button, Modal, DatePicker, Tooltip, ConfigProvider, Grid } from "antd";
 import { DeleteOutlined, PauseOutlined, CaretRightOutlined, ClockCircleOutlined, EditOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import enUS from "antd/locale/en_US";
@@ -11,7 +11,9 @@ import apiauth from "../../../config/owner/apiauth";
 import OpenNotification from "../../../Toast/OpenNotification";
 import Table from "../../../ui/SkTable";
 import { readOnly } from "../../../ui/PageToolbar";
+import { useCopy } from "../../../ui/copy";
 import { fmtDate, fmtDateTime } from "../../../ui/format";
+import TimeField from "../../../ui/TimeField";
 import ContentThumb from "./ContentThumb";
 import RowCards from "./RowCards";
 import { BlockedTag, RunErrorShort } from "./RunError";
@@ -32,6 +34,7 @@ const stateOf = (row) => (row.status !== 1 ? "ended" : row.paused ? "paused" : "
 
 export default function DailyPanel({ rows, typeLabel, onChanged }) {
   const { t, i18n } = useTranslation();
+  const { c } = useCopy();
   const lang = i18n.language === "en" ? "en" : "th";
   const phone = Grid.useBreakpoint().md === false;
   const navigate = useNavigate();
@@ -258,13 +261,11 @@ export default function DailyPanel({ rows, typeLabel, onChanged }) {
                   <label htmlFor="bc-edit-time" className="lb-bc-label">
                     {t("bc_daily_time")}
                   </label>
-                  <TimePicker
+                  <TimeField
                     id="bc-edit-time"
-                    className="w-full"
-                    format="HH:mm"
-                    needConfirm={false}
-                    value={editing.time}
-                    onChange={(v) => setEditing((e) => ({ ...e, time: v }))}
+                    label={c("tf_send")}
+                    value={editing.time ? editing.time.format("HH:mm") : null}
+                    onChange={(v) => setEditing((e) => ({ ...e, time: dayjs(v, "HH:mm") }))}
                   />
                 </div>
                 <div>
