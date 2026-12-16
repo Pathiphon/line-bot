@@ -6,6 +6,8 @@ import apiauth from "../../../config/owner/apiauth";
 import OpenNotification from "../../../Toast/OpenNotification";
 import { TOKEN_KEY_OWNER } from "../../../config/token_key";
 import { fitImage, IMAGE_SPECS } from "../../../ui/ImageFit";
+import { OverPlanNote } from "../../../ui/overPlan";
+import { getLimit } from "../../../config/owner/subscriptionLimits";
 import GameSetPicker from "./GameSetPicker";
 import { CARDS_PER_SEND, fmt, imgUrl, onImgError } from "./GameSetDrawer";
 
@@ -101,6 +103,8 @@ export function ImageBody({ t, data, onPatch }) {
 export function PromotionBody({ t, data, onPatch }) {
   const [loading, setLoading] = useState(!data.promos);
   const promos = data.promos ?? [];
+  // The server already sends only what the plan covers; this is the number to show.
+  const slots = Math.min(PROMO_SLOTS, getLimit("promotion_limit") || PROMO_SLOTS);
 
   useEffect(() => {
     const ownerId = localStorage.getItem(TOKEN_KEY_OWNER);
@@ -125,10 +129,10 @@ export function PromotionBody({ t, data, onPatch }) {
     );
   }
   // Empty slots only finish the last row, so a short list does not show a wall of blanks.
-  const empty = promos.length < PROMO_SLOTS ? (PROMO_ROW - (promos.length % PROMO_ROW)) % PROMO_ROW : 0;
+  const empty = Math.min(slots - promos.length, (PROMO_ROW - (promos.length % PROMO_ROW)) % PROMO_ROW);
   return (
     <div className="lb-cmp-stack">
-      <p className="lb-cmp-lead">{t("cmp_promo_lead", { n: promos.length, max: PROMO_SLOTS })}</p>
+      <p className="lb-cmp-lead">{t("cmp_promo_lead", { n: promos.length, max: slots })}</p>
       <ol className="lb-cmp-promos">
         {promos.map((p, i) => (
           <li key={p.id}>
@@ -180,6 +184,7 @@ function ProviderTimeBody({ t, data, onPatch }) {
 
   const providerOf = (gt) => gt.owner_game_schedules[0]?.game?.game_provider?.provider_name;
   const games = data.schedules ?? [];
+  const pickedOver = times.some((gt) => gt.id === data.gameTimeId && gt.over_plan);
   return (
     <>
       <label className="lb-cmp-field" style={{ maxWidth: 420 }}>
@@ -193,9 +198,10 @@ function ProviderTimeBody({ t, data, onPatch }) {
           }}
           optionLabelProp="display"
           options={times.map((gt) => {
-            const meta = [providerOf(gt), t("gs_games_count", { n: gt.owner_game_schedules.length })].filter(Boolean).join(" · ");
+            const meta = [providerOf(gt), t("gs_games_count", { n: gt.owner_game_schedules.length }), gt.over_plan && t("over_tag_short")].filter(Boolean).join(" · ");
             return {
               value: gt.id,
+              disabled: Boolean(gt.over_plan),
               label: (
                 <span className="lb-gs-opt">
                   <span>{gt.name}</span>
@@ -211,6 +217,7 @@ function ProviderTimeBody({ t, data, onPatch }) {
           })}
         />
       </label>
+      {pickedOver && <OverPlanNote>{t("cmp_time_over")}</OverPlanNote>}
       {games.length > 0 && (
         <ul className="lb-cmp-games is-four">
           {games.map((s) => (

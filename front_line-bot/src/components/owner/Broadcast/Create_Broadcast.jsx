@@ -295,6 +295,10 @@ export default function Create_Broadcast() {
           OpenNotification({ message: `${t(code === "BROADCAST_DAILY_LIMIT" ? "cmp_daily_full" : "cmp_limit_full", { used: res.data.used, limit: code === "BROADCAST_DAILY_LIMIT" ? res.data.dailyLimit : res.data.limit })}`, type: 3 });
           return null;
         }
+        if (code === "PLAN_CONTENT") {
+          OpenNotification({ message: `${t("bc_err_plan_content")}`, description: t("bc_err_plan_content_do"), type: 3, duration: 8 });
+          return null;
+        }
         if (code === "LINE_LIMIT") {
           // The server checked the message against LINE's limits before sending: list what to fix.
           const problems = res.data.problems?.length ? res.data.problems : [res.data.message];

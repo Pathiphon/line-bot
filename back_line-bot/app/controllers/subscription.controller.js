@@ -45,7 +45,7 @@ const usageFor = async (ownerId, plan) => {
         db.promotion.count({ where: { ownerId } }),
         db.keyword.count({ where: { ownerId } }),
         // Slots in use: waiting and running daily broadcasts, not the history.
-        broadcastQuota.usage(ownerId).then((u) => u.used),
+        broadcastQuota.usage(ownerId),
         db.owner_game_time.findAll({
             attributes: ["providerSettingId", [fn("COUNT", col("id")), "n"]],
             where: { ownerId },
@@ -54,12 +54,13 @@ const usageFor = async (ownerId, plan) => {
         }),
     ]);
     const gameTime = times.reduce((max, r) => Math.max(max, Number(r.n) || 0), 0);
-    const used = { promotion, gameTime, keyword, broadcast };
+    const used = { promotion, gameTime, keyword, broadcast: broadcast.used };
     return Object.entries(plans.LIMIT_COLUMNS).map(([key, column]) => ({
         key,
         label: FEATURE_LABELS[key],
         limit: plan ? Number(plan[column]) || 0 : 0,
         used: used[key],
+        ...(key === "broadcast" ? { daily: broadcast.daily } : {}),
     }));
 };
 

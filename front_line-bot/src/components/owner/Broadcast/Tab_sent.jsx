@@ -12,7 +12,7 @@ import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 import { readOnly } from "../../../ui/PageToolbar";
 import { fmtDateTime } from "../../../ui/format";
-import RunError from "./RunError";
+import RunError, { BlockedTag } from "./RunError";
 import RowCards from "./RowCards";
 
 const CREATE_BROADCAST_PATH = "/login/broadcast/create";
@@ -198,6 +198,7 @@ export default function TabSent({ status, reloadKey, onChanged, typeLabel }) {
               {t("bc_daily_tag")}
             </span>
           )}
+          {row.blocked && <BlockedTag t={t} code={row.blocked} />}
           {row.editedSince && <span className="lb-bc-edited">{t("bc_edited_since")}</span>}
         </div>
       ),

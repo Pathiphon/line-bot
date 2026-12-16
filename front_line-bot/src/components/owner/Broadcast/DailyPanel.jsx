@@ -14,7 +14,7 @@ import { readOnly } from "../../../ui/PageToolbar";
 import { fmtDate, fmtDateTime } from "../../../ui/format";
 import ContentThumb from "./ContentThumb";
 import RowCards from "./RowCards";
-import { RunErrorShort } from "./RunError";
+import { BlockedTag, RunErrorShort } from "./RunError";
 
 // Today / tomorrow / yesterday + time, otherwise the full date ("18 ธ.ค. 2026 · 09:00").
 export const whenLabel = (t, value, lang = "th") => {
@@ -134,6 +134,7 @@ export default function DailyPanel({ rows, typeLabel, onChanged }) {
       render: (_, row) => {
         const state = stateOf(row);
         if (state === "ended") return <span className="lb-muted">—</span>;
+        if (row.blocked) return <span className="lb-muted">{t("bc_next_blocked")}</span>;
         if (state === "paused") return <span className="lb-muted">{t("bc_count_paused")}</span>;
         return <span className="num whitespace-nowrap">{whenLabel(t, row.scheduled_at, lang)}</span>;
       },
@@ -157,9 +158,10 @@ export default function DailyPanel({ rows, typeLabel, onChanged }) {
     {
       title: t("bc_col_status"),
       key: "state",
-      width: 140,
+      width: 190,
       render: (_, row) => {
         const state = stateOf(row);
+        if (row.blocked) return <BlockedTag t={t} code={row.blocked} />;
         return (
           <span className={`lb-bc-state is-${state}`}>
             <i aria-hidden="true" />

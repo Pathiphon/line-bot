@@ -30,6 +30,7 @@ import dayjs from "dayjs";
 import { DndContext } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import PageToolbar, { readOnly } from "../../../ui/PageToolbar";
+import { overPlanIds, OverPlanNote } from "../../../ui/overPlan";
 import {
   arrayMove,
   SortableContext,
@@ -187,6 +188,9 @@ export default function Game_Detail() {
   const [showInputs, setShowInputs] = useState(false);
 
   const limit = getLimit("gameTime_limit", ownerCK.subscription_status);
+  // Open game times of this provider the bot does not use, because the plan covers fewer.
+  const overTimes = overPlanIds(allGameTime, limit);
+  const openTimes = allGameTime.filter((g) => g.status === 0).length;
 
   // First load: the provider setting, the picked games and the game times all need only
   // providerSettingId, so they are fetched together (the game list follows the provider).
@@ -511,46 +515,42 @@ export default function Game_Detail() {
       {
         title: `${t("status")}`,
         dataIndex: "status",
+        align: "center",
         render: (status, record) => (
-          <Switch
-            checkedChildren={t("enable")}
-            unCheckedChildren={t("disable")}
-            checked={status === 0 ? true : false}
-            onChange={(checked) => {
-              const newStatus = checked ? 0 : 1; // true=0, false=1
+          <div className="lb-over-cell">
+            <Switch
+              checkedChildren={t("enable")}
+              unCheckedChildren={t("disable")}
+              checked={status === 0 ? true : false}
+              onChange={(checked) => {
+                const newStatus = checked ? 0 : 1; // true=0, false=1
 
-              const updated = dataSource.map((item) =>
-                item.id === record.id ? { ...item, status: newStatus } : item,
-              );
-              setDataSource(updated);
-              setAllGameTime(updated);
+                const updated = dataSource.map((item) =>
+                  item.id === record.id ? { ...item, status: newStatus } : item,
+                );
+                setDataSource(updated);
+                setAllGameTime(updated);
 
-              apiauth
-                .put(
-                  `api/owner_game_time/UpdateStatusOwnerGameTime/${record.id}`,
-                  {
-                    status: newStatus,
-                  },
-                )
-                .catch(() => {
-                  OpenNotification({
-                    message: `${t("an_error_occurred")}`,
-                    type: 4,
+                apiauth
+                  .put(
+                    `api/owner_game_time/UpdateStatusOwnerGameTime/${record.id}`,
+                    {
+                      status: newStatus,
+                    },
+                  )
+                  .catch(() => {
+                    OpenNotification({
+                      message: `${t("an_error_occurred")}`,
+                      type: 4,
+                    });
                   });
-                });
-            }}
-            // style={{ backgroundColor: status === 0 ? "#269108" : "#d9d9d9" }}
-          />
-          // <Switch
-          //   className="switch-green-custom col-span-1"
-          //   checkedChildren={t("enable")}
-          //   unCheckedChildren={t("disable")}
-          //   checked={status === 0 ? true : false}
-          //   onChange={(e) => {
-          //     // setStatus(!status);
-          //   }}
-          //   style={{ backgroundColor: "#269108" }}
-          // />
+              }}
+              // style={{ backgroundColor: status === 0 ? "#269108" : "#d9d9d9" }}
+            />
+            {overTimes.includes(record.id) && (
+              <span className="lb-tag lb-tag--amber">{t("over_tag_gameTime")}</span>
+            )}
+          </div>
         ),
       },
 
@@ -580,7 +580,8 @@ export default function Game_Detail() {
         ),
       },
     ],
-    [t, URL_HOST, allGameTime],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [t, URL_HOST, allGameTime, limit],
   );
 
   const columns_Basic = [
@@ -1084,6 +1085,9 @@ export default function Game_Detail() {
                   {t("schedule")}
                 </Button>
               </PageToolbar>
+              {overTimes.length > 0 && (
+                <OverPlanNote>{t("over_note_gameTime", { open: openTimes, limit })}</OverPlanNote>
+              )}
               {allGameTime.length <= 0 ? (
                 <div
                   className="lb-empty"

@@ -4,6 +4,7 @@ import { Button } from "antd";
 import { CheckOutlined, CopyOutlined, DownOutlined, MessageOutlined } from "@ant-design/icons";
 import { useOwnerStatus } from "./useOwnerStatus";
 import { useCopy } from "../../../ui/copy";
+import { PlanOverflow } from "../../../ui/overPlan";
 import copyText from "../../../ui/copyText";
 import { describeHistory } from "../../../ui/history";
 import { clockTone, fmtBaht, fmtDate, fmtNum } from "../../../ui/format";
@@ -65,9 +66,6 @@ function PlanOption({ plan, checked, isOwn, status, onPick }) {
   const has = FEATURES.filter((k) => Number(plan.limits[k]) > 0);
   const lacks = FEATURES.filter((k) => !has.includes(k));
   const daily = Number(plan.limits.broadcastDaily) || 0;
-  const used = (status.usage || []).filter((u) => u.used > 0);
-  const lost = used.filter((u) => lacks.includes(u.key));
-  const over = used.filter((u) => has.includes(u.key) && u.used > Number(plan.limits[u.key]));
   const names = (keys) => keys.map((k) => c(`pl_f_${k}`)).join(" · ");
 
   return (
@@ -95,14 +93,10 @@ function PlanOption({ plan, checked, isOwn, status, onPick }) {
         </ul>
       )}
       {lacks.length > 0 && <span className="lb-pl-lacks">{c("pl_lacks", { list: names(lacks) })}</span>}
-      {checked && !isOwn && (lost.length > 0 || over.length > 0) && (
-        <span className="lb-pl-warn">
-          {lost.length > 0 && <span>{c("pl_warn_lost", { plan: plan.name, list: lost.map((u) => `${c(`pl_f_${u.key}`)} ${u.used}`).join(" · ") })}</span>}
-          {over.length > 0 && (
-            <span>{c("pl_warn_over", { plan: plan.name, list: over.map((u) => `${c(`pl_f_${u.key}`)} ${u.used}/${plan.limits[u.key]}`).join(" · ") })}</span>
-          )}
+      {checked && !isOwn && (
+        <PlanOverflow usage={status.usage} limits={plan.limits} planName={plan.name}>
           {!status.expired && <span>{c("pl_warn_now")}</span>}
-        </span>
+        </PlanOverflow>
       )}
     </label>
   );

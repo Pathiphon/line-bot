@@ -511,6 +511,9 @@ Plan code, days clock and limit strip in one inline-flex bar with a hairline bor
 - **Limit strip:** short label plus `used/limit` in bold; bold turns amber-ink or red-ink by `limitTone`; off limits show "—" in muted grey. The most-pressured amber/red limit is marked `is-worst` for narrow bars.
 - **Sizes:** chip 40px high (clock min 74px, 18px figures), top bar; header 72px, 10px radius (clock min 150px, 40px figures), Overview and Plan hero; row 28px (clock min 58px, 14px figures), admin customer rows, where the strip is replaced by a note (expiry date).
 
+### Over the Plan
+`front_line-bot/src/ui/overPlan.jsx`. A customer on a smaller plan keeps every item; only the first N open ones in their order go out (server: `back_line-bot/app/services/planItems.js`, and `broadcastQuota.blocked` for scheduled Broadcasts, oldest first). Three pieces, always amber tint: `lb-tag--amber` under the item's switch naming the effect ("เกินแพ็ก ไม่ถูกส่ง", "บอทไม่ตอบ", "ไม่ถูกใช้"); one `OverPlanNote` above the list with the counts and how to choose (drag up, or switch off others); `PlanOverflow` inside the chosen plan on the plan page and in the operator's renewal drawer, one line per feature before the change, ending with "nothing is deleted". Broadcast rows use `BlockedTag` (`RunError.jsx`). Never hide, dim or disable an over-plan item: it stays fully editable.
+
 ### Limit Meter
 `front_line-bot/src/ui/LimitMeter.jsx`. Label left, `used / limit` (Kanit 15px/600) right, 8px track below. Fill is navy under 70%, amber 70 to 99%, red at 100% (number recoloured to the matching ink; red adds visually-hidden "full" text). Limit 0: no fill, a dashed track (6px dash, 4px gap) and "not in plan" copy. `role="meter"`.
 

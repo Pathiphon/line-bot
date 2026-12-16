@@ -7,6 +7,7 @@ const owner_game_setting = db.owner_game_setting;
 const owner_game_time = db.owner_game_time;
 const owner_game_schedules = db.owner_game_schedule;
 const plans = require('../services/plans');
+const planItems = require('../services/planItems');
 
 // Customer routes only: always the signed-in customer (req.id), never an ownerId from the request.
 
@@ -28,7 +29,7 @@ exports.getAllGameTime = async (req, res) => {
                     },
                 ],
                 where: { providerSettingId: req.params.providerSettingId, ownerId: req.id },
-                order: [["order", "ASC"]],
+                order: planItems.ORDER,
             },
         )
         .then((data) => {
@@ -65,11 +66,13 @@ exports.getAllGameTimeByOwner = async (req, res) => {
                     },
                 ],
                 where: { ownerId: req.id },
-                order: [["order", "ASC"]],
+                order: planItems.ORDER,
             },
         )
-        .then((data) => {
-            res.send(data);
+        .then(async (data) => {
+            // over_plan: past the plan's number of game times, so a Broadcast cannot use it now.
+            const usable = await planItems.broadcastGameTimeIds(req.id, req.subscriptionStatus);
+            res.send(data.map((g) => ({ ...g.toJSON(), over_plan: !usable.has(g.id) })));
         })
         .catch((err) => {
             res.status(500).send({

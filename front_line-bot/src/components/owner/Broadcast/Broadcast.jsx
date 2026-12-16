@@ -9,6 +9,7 @@ import BroadcastStrip from "./BroadcastStrip";
 import { PlusOutlined } from "@ant-design/icons";
 import { useNavigate, useParams } from "react-router-dom";
 import PageToolbar, { readOnly } from "../../../ui/PageToolbar";
+import { OverPlanNote } from "../../../ui/overPlan";
 import "./broadcast.css";
 
 const TAB_OF_PATH = { sent: "0", failed: "2", pending: "1" };
@@ -28,6 +29,9 @@ export default function Broadcast() {
   // Slots in use: scheduled and daily broadcasts. Sent history takes none.
   const used = summary?.quota?.used ?? 0;
   const limit = summary?.quota?.limit ?? 0;
+
+  // Waiting broadcasts the plan will not send. An expired plan has its own banner on every page.
+  const held = [...daily, ...pending].filter((r) => r.blocked && r.blocked !== "PLAN_EXPIRED").length;
 
   const typeLabel = useCallback(
     (type) =>
@@ -86,6 +90,8 @@ export default function Broadcast() {
           {t("create_broadcast")}
         </Button>
       </PageToolbar>
+
+      {held > 0 && <OverPlanNote>{t("over_note_broadcast", { n: held })}</OverPlanNote>}
 
       <BroadcastStrip summary={summary} daily={daily} pending={pending} t={t} lang={lang} onShowFailed={() => openTab("2")} />
 

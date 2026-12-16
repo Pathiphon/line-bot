@@ -36,7 +36,8 @@
   flex-direction: column;
   gap: 20px;
 }
-.lb-bc-page > .lb-ptool {
+.lb-bc-page > .lb-ptool,
+.lb-bc-page > .lb-over-note {
   margin-bottom: 0;
 }
 .lb-bc-page .lb-panel-head {

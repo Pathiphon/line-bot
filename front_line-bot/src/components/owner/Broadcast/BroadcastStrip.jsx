@@ -5,12 +5,12 @@ import { limitTone } from "../../../ui/format";
 import ContentThumb from "./ContentThumb";
 import { whenLabel } from "./DailyPanel";
 
-const running = (row) => row.status === 1 && !row.paused;
+const running = (row) => row.status === 1 && !row.paused && !row.blocked;
 
 // The earliest send still to come: a one-time broadcast waiting, or the next run of a daily one.
 const nextSend = (pending, daily) =>
   [
-    ...pending.filter((r) => r.at).map((r) => ({ at: r.at, name: r.name, items: r.broadcast_items, daily: false })),
+    ...pending.filter((r) => r.at && !r.blocked).map((r) => ({ at: r.at, name: r.name, items: r.broadcast_items, daily: false })),
     ...daily.filter(running).map((r) => ({ at: r.scheduled_at, name: r.name, items: r.broadcast_items, daily: true })),
   ].sort((a, b) => new Date(a.at) - new Date(b.at))[0];
 

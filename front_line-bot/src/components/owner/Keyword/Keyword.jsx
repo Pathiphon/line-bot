@@ -17,6 +17,7 @@ import OpenNotification from "../../../Toast/OpenNotification";
 import { useTranslation } from "react-i18next";
 import { LazyLoadImage } from "react-lazy-load-image-component";
 import AddKeyword from "./AddKeyword";
+import { overPlanIds, OverPlanNote } from "../../../ui/overPlan";
 import { TOKEN_KEY_OWNER } from "../../../config/token_key";
 import PageToolbar, { readOnly } from "../../../ui/PageToolbar";
 import { getLimit } from "../../../config/owner/subscriptionLimits";
@@ -105,18 +106,26 @@ export default function Keyword() {
   const limit = getLimit("keyword_limit", ownerCK.subscription_status);
 
 
+  // Open keywords the bot does not answer, because the plan covers fewer.
+  const over = overPlanIds(allKeyword, limit);
+  const openCount = allKeyword.filter((k) => k.status === 0).length;
+
   const onDragEnd = ({ active, over }) => {
-    if (active.id !== over?.id) {
-      const activeIndex = allKeywordBackup.findIndex(
-        (record) => record.order === active?.id,
+    if (over && active.id !== over.id) {
+      // Moved within the whole list, also while a search shows only part of it.
+      const activeIndex = allKeyword.findIndex(
+        (record) => record.id === active.id,
       );
-      const overIndex = allKeywordBackup.findIndex(
-        (record) => record.order === over?.id,
+      const overIndex = allKeyword.findIndex(
+        (record) => record.id === over.id,
       );
-      const newOrder = arrayMove(allKeywordBackup, activeIndex, overIndex);
+      const newOrder = arrayMove(allKeyword, activeIndex, overIndex).map(
+        (item, index) => ({ ...item, order: index + 1 }),
+      );
+      const shown = new Set(allKeywordBackup.map((item) => item.id));
 
       setAllKeyword(newOrder);
-      setAllKeywordBackup(newOrder);
+      setAllKeywordBackup(newOrder.filter((item) => shown.has(item.id)));
 
       const data_neworder = newOrder.map((item, index) => ({
         id: item.id,
@@ -201,11 +210,10 @@ export default function Keyword() {
     const newStatus = status === 0 ? 1 : 0; // toggle 0↔1
 
     // 1. อัปเดต UI ทันที ไม่ต้องรอ API
-    setAllKeywordBackup((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, status: newStatus } : item,
-      ),
-    );
+    const put = (value) => (prev) =>
+      prev.map((item) => (item.id === id ? { ...item, status: value } : item));
+    setAllKeyword(put(newStatus));
+    setAllKeywordBackup(put(newStatus));
 
     try {
       // 2. ส่งไป API เฉพาะ id นั้น
@@ -214,11 +222,8 @@ export default function Keyword() {
       });
     } catch (err) {
       // 3. ถ้า API fail → rollback กลับค่าเดิม
-      setAllKeywordBackup((prev) =>
-        prev.map((item) =>
-          item.id === id ? { ...item, status: status } : item,
-        ),
-      );
+      setAllKeyword(put(status));
+      setAllKeywordBackup(put(status));
       OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 });
     }
   };
@@ -293,13 +298,18 @@ export default function Keyword() {
         //     {status === 0 ? `${t("enable")}` : `${t("disable")}`}
         //   </p>
         // </div>
-        <div>
+        <div className="lb-over-cell">
           <Switch
             checkedChildren={t("enable")}
             unCheckedChildren={t("disable")}
             checked={status === 0 ? true : false}
             onChange={() => ChangeStatus(status, allKeyword.id)}
           />
+          {over.includes(allKeyword.id) && (
+            <span className="lb-tag lb-tag--amber">
+              {t("over_tag_keyword")}
+            </span>
+          )}
         </div>
       ),
     },
@@ -389,13 +399,18 @@ export default function Keyword() {
           {t("addkeyword")}
         </Button>
       </PageToolbar>
+      {over.length > 0 && (
+        <OverPlanNote>
+          {t("over_note_keyword", { open: openCount, limit })}
+        </OverPlanNote>
+      )}
       <DndContext modifiers={[restrictToVerticalAxis]} onDragEnd={onDragEnd}>
         <SortableContext
-          items={allKeywordBackup.map((i) => i.order)}
+          items={allKeywordBackup.map((i) => i.id)}
           strategy={verticalListSortingStrategy}
         >
           <Table
-            rowKey="order"
+            rowKey="id"
             scroll={{
               x: 800,
             }}

@@ -5,6 +5,7 @@
 const { Op } = require("sequelize");
 const db = require("../models");
 const plans = require("./plans");
+const planItems = require("./planItems");
 
 // Slots in use, and how many of them are daily, optionally leaving one broadcast out (the one being
 // edited). One grouped query.
@@ -42,4 +43,62 @@ const check = async ({ ownerId, planCode, daily, excludeId = null }) => {
     return null;
 };
 
-module.exports = { usage, limits, summary, check };
+// ─── at send time ───────────────────────────────────────────────────────────
+// The quota above is checked when a broadcast is made. A customer who then moves to a smaller plan,
+// or whose plan ends, may have more waiting than the plan covers. Those stay, but do not go out.
+
+// Which active broadcasts must not go out now: Map of broadcast id -> reason.
+//   ACCOUNT_OFF / PLAN_EXPIRED  the customer is switched off or the plan has ended (the bot stops too)
+//   PLAN_OFF                    the plan has no Broadcast
+//   PLAN_SLOTS / PLAN_DAILY     past the plan's number: the ones made first keep their place, and
+//                               paused ones take none, so pausing one lets the next one through
+const blocked = async (ownerIds) => {
+    const ids = [...new Set(ownerIds)];
+    const out = new Map();
+    if (!ids.length) return out;
+    const [owners, rows] = await Promise.all([
+        db.owners.findAll({ attributes: ["id", "status", "subscription_status", "subscription_expires_at"], where: { id: ids }, raw: true }),
+        db.broadcast.findAll({
+            attributes: ["id", "ownerId", "repeat_mode"],
+            where: { ownerId: ids, status: 1, paused: false },
+            order: [["id", "ASC"]],
+            raw: true,
+        }),
+    ]);
+    const byOwner = new Map(owners.map((o) => [o.id, o]));
+    for (const ownerId of ids) {
+        const own = rows.filter((r) => r.ownerId === ownerId);
+        const owner = byOwner.get(ownerId);
+        const { limit, dailyLimit } = await limits(String(owner?.subscription_status || "").trim());
+        const all =
+            !owner || Number(owner.status) !== 0 ? "ACCOUNT_OFF"
+            : plans.isExpired(owner.subscription_expires_at) ? "PLAN_EXPIRED"
+            : limit <= 0 ? "PLAN_OFF"
+            : null;
+        let slots = 0;
+        let daily = 0;
+        for (const r of own) {
+            const isDaily = r.repeat_mode === "daily";
+            if (all) out.set(r.id, all);
+            else if (isDaily && daily >= dailyLimit) out.set(r.id, "PLAN_DAILY");
+            else if (slots >= limit) out.set(r.id, "PLAN_SLOTS");
+            else {
+                slots += 1;
+                if (isDaily) daily += 1;
+            }
+        }
+    }
+    return out;
+};
+
+// Whether a broadcast's content is past the plan: no promotions in the plan, or a game time past its
+// number. items: [{ type, gameTimeId }]. Returns a test, so a whole list needs one query.
+const contentCheck = async (ownerId, planCode) => {
+    const [promos, gameTimes] = await Promise.all([planItems.promotionLimit(planCode), planItems.broadcastGameTimeIds(ownerId, planCode)]);
+    return (item) =>
+        (item?.type === "promotion" && promos <= 0) || (item?.type === "gameTime" && item.gameTimeId != null && !gameTimes.has(Number(item.gameTimeId)))
+            ? "PLAN_CONTENT"
+            : null;
+};
+
+module.exports = { usage, limits, summary, check, blocked, contentCheck };

@@ -2,12 +2,12 @@ const crypto = require('crypto');
 const db = require("../models");
 const owners = db.owners;
 const line = db.line;
-const owner_game_time = db.owner_game_time;
 const owner_game_schedule = db.owner_game_schedule;
 const {BASE_URL} = require("../config/urlimage.config.js");
 const plans = require("../services/plans");
 const channelCache = require("../services/channelCache");
 const replyCache = require("../services/replyCache");
+const planItems = require("../services/planItems");
 const usageCounter = require("../services/usageCounter");
 const { bkkClock } = require("../services/broadcastRepeat");
 const { replyMessage } = require("../services/lineApi");
@@ -127,7 +127,7 @@ const replyToText = async (event, { token, OwnerData, ownerId, planCode }) => {
     if (!(await plans.planAllows(planCode, text === 'PROMOTION' ? 'promotion' : 'keyword'))) return;
 
     if (text === 'PROMOTION') {
-        const PromotionData = await replyCache.promotions(OwnerData.id);
+        const PromotionData = await planItems.cachedPromotions(OwnerData.id, planCode);
         if (PromotionData.length <= 0) {
             await replyMessage(token, event.replyToken, {
                 type: 'text',
@@ -146,14 +146,7 @@ const replyToText = async (event, { token, OwnerData, ownerId, planCode }) => {
         return;
     }
 
-    const data = await db.keyword.findOne({
-        attributes: ['content'],
-        where: {
-            keyword: event.message.text,
-            ownerId: OwnerData.id,
-            status: 0
-        }
-    });
+    const data = await planItems.findKeyword(OwnerData.id, planCode, event.message.text);
     if (data) {
         usageCounter.add("num_keyword", OwnerData.id);
         await replyMessage(token, event.replyToken, {
@@ -180,27 +173,23 @@ const replyToPostback = async (event, { token, OwnerData, ownerId, planCode }) =
     if (await plans.planAllows(planCode, 'gameTime')) {
         // ช่วงเวลาเกมตั้งเป็นเวลาไทย จึงเทียบกับเวลาไทยเสมอ ไม่ว่าเครื่อง server จะตั้ง time zone ไหน
         const currentTime = bkkClock();
-        const findOneGameTime = await owner_game_time.findOne({
-            where: {
-                providerSettingId: providerSettingData.id,
-                status: 0,
-                [Op.or]: [
-                    // ปกติ: start <= now <= end
-                    {
-                        start_time: { [Op.lte]: currentTime },
-                        end_time: { [Op.gte]: currentTime },
-                    },
-                    // ข้ามคืน: now >= start หรือ now <= end
-                    {
-                        start_time: { [Op.gt]: col('end_time') }, // slot ข้ามคืน
-                        [Op.or]: [
-                            { start_time: { [Op.lte]: currentTime } },
-                            { end_time: { [Op.gte]: currentTime } },
-                        ],
-                    },
-                ],
-            },
-            order: [['order', 'ASC']],
+        // เฉพาะช่วงเวลาที่อยู่ในจำนวนของแพ็ก ส่วนที่เกินเก็บไว้แต่ไม่ใช้
+        const findOneGameTime = await planItems.findOpenGameTime(providerSettingData.id, planCode, {
+            [Op.or]: [
+                // ปกติ: start <= now <= end
+                {
+                    start_time: { [Op.lte]: currentTime },
+                    end_time: { [Op.gte]: currentTime },
+                },
+                // ข้ามคืน: now >= start หรือ now <= end
+                {
+                    start_time: { [Op.gt]: col('end_time') }, // slot ข้ามคืน
+                    [Op.or]: [
+                        { start_time: { [Op.lte]: currentTime } },
+                        { end_time: { [Op.gte]: currentTime } },
+                    ],
+                },
+            ],
         });
         if (findOneGameTime) {
             const GameScheduleData = await owner_game_schedule.findAll({

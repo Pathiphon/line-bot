@@ -3,7 +3,8 @@ const { Op } = require("sequelize");
 const db = require("../models");
 const { BASE_URL } = require("../config/urlimage.config.js");
 const { broadcastMessage } = require("../services/lineApi");
-const { PROMOTION_CARDS } = require("../services/lineLimits");
+const planItems = require("../services/planItems");
+const broadcastQuota = require("../services/broadcastQuota");
 const { default: PromotionFlex } = require("./function/promotion");
 const { default: generateRandomFlex } = require("./function/game.js");
 const { default: buildGameSetFlex, withoutFirstCard } = require("./function/game_set.js");
@@ -57,6 +58,10 @@ const processBroadcast = async (broadcastRecord) => {
     }
 
     const msg = broadcastItemData[0];
+    // Content the customer's plan no longer covers stays saved but is not sent.
+    const planCode = String(OwnerData?.subscription_status || "").trim();
+    const overPlan = (await broadcastQuota.contentCheck(ownerId, planCode))(msg);
+    if (overPlan) throw new Error(overPlan);
     let broadcastItemDataToLine = [];
 
     switch (msg.type) {
@@ -65,11 +70,7 @@ const processBroadcast = async (broadcastRecord) => {
             break;
 
         case "promotion": {
-            const PromotionData = await db.promotion.findAll({
-                where: { ownerId, status: 0 },
-                order: [["order", "ASC"]],
-                limit: PROMOTION_CARDS,
-            });
+            const PromotionData = await planItems.openPromotions(ownerId, planCode);
             broadcastItemDataToLine.push(
                 PromotionFlex({
                     items: PromotionData,
@@ -155,7 +156,9 @@ const processBroadcast = async (broadcastRecord) => {
 
 // One run of a daily broadcast. The record is moved on to its next run *before* sending, and only
 // when it still holds the run we read: a second tick, or a slow send, can never send the same run twice.
-const processDaily = async (rec, now) => {
+// blockedBy: why the plan does not let it go out (services/broadcastQuota.js), or undefined. The run is
+// then recorded as not sent and the broadcast keeps its place, so it goes on by itself after a renewal.
+const processDaily = async (rec, now, blockedBy) => {
     const due = new Date(rec.scheduled_at);
 
     // The last allowed day was moved earlier than this run: the broadcast has ended.
@@ -178,6 +181,9 @@ const processDaily = async (rec, now) => {
         // The server was not running at the time. A late promotion is worse than none: skip it.
         status = 2;
         error = MISSED;
+    } else if (blockedBy) {
+        status = 2;
+        error = blockedBy;
     } else {
         try {
             await processBroadcast(rec);
@@ -245,12 +251,15 @@ cron.schedule("* * * * *", async () => {
 
         console.log(`[BroadcastScheduler] Found ${pendingBroadcasts.length} broadcast(s) to send.`);
 
+        // Read once, before any is claimed: a broadcast sent in this minute still counts as taking its slot.
+        const blocked = await broadcastQuota.blocked(pendingBroadcasts.map((b) => b.ownerId));
+
         // ประมวลผลแต่ละ broadcast แยกกัน (ไม่ให้ error ของอันนึงหยุดอันอื่น)
         await eachLimited(pendingBroadcasts, CONCURRENCY, async (broadcastRecord) => {
             try {
                 if (broadcastRecord.repeat_mode === "daily") {
                     try {
-                        await processDaily(broadcastRecord, now);
+                        await processDaily(broadcastRecord, now, blocked.get(broadcastRecord.id));
                     } catch (err) {
                         console.error(`[BroadcastScheduler] ❌ Daily broadcast id=${broadcastRecord.id}:`, err.message);
                     }
@@ -264,6 +273,8 @@ cron.schedule("* * * * *", async () => {
                 );
                 if (!claimed) return;
                 try {
+                    const blockedBy = blocked.get(broadcastRecord.id);
+                    if (blockedBy) throw new Error(blockedBy);
                     await processBroadcast(broadcastRecord);
                     console.log(`[BroadcastScheduler] ✅ Broadcast id=${broadcastRecord.id} sent.`);
                 } catch (err) {

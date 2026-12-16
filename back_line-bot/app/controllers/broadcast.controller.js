@@ -3,10 +3,10 @@ const broadcast = db.broadcast;
 const broadcast_items = db.broadcast_items;
 const line = db.line;
 const owners = db.owners;
-const promotion = db.promotion;
 const { BASE_URL } = require("../config/urlimage.config.js");
 const { broadcastMessage } = require("../services/lineApi");
-const { PROMOTION_CARDS, checkMessages } = require("../services/lineLimits");
+const { checkMessages } = require("../services/lineLimits");
+const planItems = require("../services/planItems");
 const fsp = require("fs").promises;
 const plans = require('../services/plans');
 const multer = require("multer");
@@ -148,14 +148,20 @@ const createItem = async (msg, broadcastId, req, { transaction, keepImage = null
 
 // Promotion cards go out as they are at send time; checked on save too, so a card LINE would refuse
 // is named while the owner is still in the composer.
-const promotionProblems = async (ownerId, altText) => {
+const promotionProblems = async (ownerId, planCode, altText) => {
     const [items, OwnerData] = await Promise.all([
-        promotion.findAll({ where: { ownerId, status: 0 }, order: [["order", "ASC"]], limit: PROMOTION_CARDS }),
+        planItems.openPromotions(ownerId, planCode),
         owners.findOne({ where: { id: ownerId } }),
     ]);
     if (!items.length) return ["ยังไม่มีโปรโมชั่นที่เปิดอยู่"];
     return checkMessages([PromotionFlex({ items, OwnerData, data: { altText: altText || "-" }, BASE_URL })]);
 };
+// A message made from something the plan no longer covers (see services/planItems.js): 400, or null.
+const overPlanReply = async (req, res, msg) => {
+    if (!(await broadcastQuota.contentCheck(req.id, req.subscriptionStatus))(msg)) return null;
+    return res.status(400).send({ status: 400, code: "PLAN_CONTENT", message: "The plan does not cover this content" });
+};
+
 // saved: the broadcast was already stored (as a failed send), so the screen should show it there.
 const lineLimitReply = (res, problems, saved = false) =>
     res.status(400).send({ status: 400, code: "LINE_LIMIT", message: problems.join(" · "), problems, saved });
@@ -185,8 +191,9 @@ exports.createBroadcastOwner = async (req, res) => {
         const msg = messages?.[0]; // one message per broadcast
         const bad = await checkMessage(msg, ownerId);
         if (bad) return res.status(400).send({ status: 400, message: bad });
+        if (await overPlanReply(req, res, msg)) return;
         if (msg.type === "promotion") {
-            const problems = await promotionProblems(ownerId, name);
+            const problems = await promotionProblems(ownerId, req.subscriptionStatus, name);
             if (problems.length) return lineLimitReply(res, problems);
         }
 
@@ -255,11 +262,7 @@ exports.createBroadcastOwner = async (req, res) => {
                         )
                         break;
                     case "promotion":
-                        const PromotionData = await promotion.findAll({
-                            where: { ownerId: ownerId, status: 0 },
-                            order: [["order", "ASC"]],
-                            limit: PROMOTION_CARDS,
-                        })
+                        const PromotionData = await planItems.openPromotions(ownerId, req.subscriptionStatus);
                         broadcastItemDataToLine.push(
                             PromotionFlex({
                                 items: PromotionData,
@@ -452,6 +455,13 @@ exports.getSummary = async (req, res) => {
     }
 };
 
+// Why a waiting broadcast of this customer would not go out as things stand (the reasons of
+// broadcastQuota.blocked, or PLAN_CONTENT), or null. The list marks it before its time comes.
+const blockedTest = async (req) => {
+    const [byPlan, overPlan] = await Promise.all([broadcastQuota.blocked([req.id]), broadcastQuota.contentCheck(req.id, req.subscriptionStatus)]);
+    return (b) => (b.status !== 1 ? null : byPlan.get(b.id) || overPlan(b.broadcast_items?.[0]) || null);
+};
+
 // One tab of the list. 1 = one-time broadcasts waiting to go out. 0 / 2 = sent / failed, which
 // merges one-time broadcasts with the runs of daily ones, newest first.
 exports.getHistory = async (req, res) => {
@@ -467,6 +477,7 @@ exports.getHistory = async (req, res) => {
             order: status === 1 ? [["scheduled_at", "ASC"]] : [["createdAt", "DESC"]],
             limit: HISTORY_LIMIT,
         });
+        const blockedBy = status === 1 ? await blockedTest(req) : () => null;
         let rows = once.map((b) => ({
             key: `b${b.id}`,
             id: b.id,
@@ -475,6 +486,7 @@ exports.getHistory = async (req, res) => {
             at: b.scheduled_at || b.createdAt,
             createdAt: b.createdAt,
             error: status === 2 ? b.error : null,
+            blocked: blockedBy(b),
             broadcast_items: b.broadcast_items,
         }));
 
@@ -527,7 +539,8 @@ exports.getDaily = async (req, res) => {
             where: { ownerId: req.id, repeat_mode: "daily" },
             order: [["status", "DESC"], ["createdAt", "DESC"]],
         });
-        res.send(rows);
+        const blockedBy = await blockedTest(req);
+        res.send(rows.map((b) => ({ ...b.toJSON(), blocked: blockedBy(b) })));
     } catch (err) {
         fail(res, err);
     }
@@ -656,8 +669,9 @@ exports.updateBroadcastOwner = async (req, res) => {
         const msg = messages[0];
         const bad = await checkMessage(msg, ownerId);
         if (bad) return res.status(400).send({ status: 400, message: bad });
+        if (await overPlanReply(req, res, msg)) return;
         if (msg.type === "promotion") {
-            const problems = await promotionProblems(ownerId, name);
+            const problems = await promotionProblems(ownerId, req.subscriptionStatus, name);
             if (problems.length) return lineLimitReply(res, problems);
         }
 

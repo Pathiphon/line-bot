@@ -6,7 +6,8 @@ const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
 const { saveCover, removeStoredImages } = require("../services/image");
-const { PROMOTION_CARDS, LIMITS } = require("../services/lineLimits");
+const { LIMITS } = require("../services/lineLimits");
+const planItems = require("../services/planItems");
 const { Op } = require("sequelize");
 
 // Customer routes only: always the signed-in customer (req.id), never an ownerId from the request.
@@ -73,7 +74,8 @@ exports.getAllPromotionOnOwner = async (req, res) => {
         .findAll(
             {
                 where: { ownerId: req.id },
-                order: [["status", "ASC"], ["order", "ASC"]],
+                // The order decides which ones go out when the plan covers fewer: show it as it is.
+                order: planItems.ORDER,
             },
         )
         .then((data) => {
@@ -87,14 +89,8 @@ exports.getAllPromotionOnOwner = async (req, res) => {
         });
 };
 exports.getAllPromotionOnOwnerOpen = async (req, res) => {
-    promotions
-        .findAll(
-            {
-                where: { ownerId: req.id, status: 0 },
-                order: [["order", "ASC"]],
-                limit: PROMOTION_CARDS,
-            },
-        )
+    planItems
+        .openPromotions(req.id, req.subscriptionStatus)
         .then((data) => {
             res.send(data);
         })

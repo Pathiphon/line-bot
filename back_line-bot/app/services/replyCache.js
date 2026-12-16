@@ -25,11 +25,12 @@ const makeStore = (load) => {
     return { get, clear: () => entries.clear() };
 };
 
-// The customer's first five active promotions, as the PROMOTION reply shows them.
+// The customer's first open promotions, as many as one LINE message holds. The plan's own limit is
+// applied by services/planItems.js.
 const promotions = makeStore((ownerId) =>
     db.promotion.findAll({
         where: { ownerId, status: 0 },
-        order: [["order", "ASC"]],
+        order: [["order", "ASC"], ["id", "ASC"]],
         limit: PROMOTION_CARDS,
     })
 );

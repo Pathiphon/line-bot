@@ -4,6 +4,7 @@ import dayjs from "dayjs";
 import apiauth from "../../../config/apiauth";
 import { useCopy } from "../../../ui/copy";
 import Scorebug from "../../../ui/Scorebug";
+import { PlanOverflow } from "../../../ui/overPlan";
 import { fmtBaht, fmtDate } from "../../../ui/format";
 import { describeHistory } from "../../../ui/history";
 
@@ -198,6 +199,19 @@ export default function RenewDrawer({ customer, plans, open, onClose, onSaved })
                   </Radio>
                 ))}
               </Radio.Group>
+              {planChanged && plan && (
+                <PlanOverflow
+                  usage={customer.usage}
+                  planName={plan.name}
+                  limits={{
+                    promotion: plan.limit_promotion,
+                    keyword: plan.limit_keyword,
+                    gameTime: plan.limit_game_time,
+                    broadcast: plan.limit_broadcast,
+                    broadcastDaily: plan.limit_broadcast_daily,
+                  }}
+                />
+              )}
               {planChanged && (
                 <Checkbox checked={planOnly} onChange={(e) => setPlanOnly(e.target.checked)} style={{ marginTop: 10 }}>
                   {c("renew_change_only")}

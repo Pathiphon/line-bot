@@ -28,8 +28,12 @@ import { CSS } from "@dnd-kit/utilities";
 import { DndContext } from "@dnd-kit/core";
 import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import AddPromotion from "./AddPromotion";
+import { overPlanIds, OverPlanNote } from "../../../ui/overPlan";
 import { getLimit } from "../../../config/owner/subscriptionLimits";
 import { useCookies } from "react-cookie";
+
+// One LINE message holds ten promotion cards, whatever the plan allows.
+const CARDS_PER_MESSAGE = 10;
 
 const RowContext = React.createContext({});
 
@@ -97,6 +101,10 @@ const Row = (props) => {
     </RowContext.Provider>
   );
 };
+
+// The numbers the server will store for this order.
+const renumber = (list) => list.map((item, i) => ({ ...item, order: i + 1 }));
+
 export default function Promotion() {
   const [ownerId] = useState(localStorage.getItem(TOKEN_KEY_OWNER));
   const { t } = useTranslation();
@@ -115,15 +123,23 @@ export default function Promotion() {
 
   const limit = getLimit("promotion_limit", ownerCK.subscription_status);
 
+  // Open promotions that are not sent, because the plan or one LINE message covers fewer.
+  const sendable = Math.min(limit, CARDS_PER_MESSAGE);
+  const over = overPlanIds(allPromotionBackup, sendable);
+  const openCount = allPromotionBackup.filter((p) => p.status === 0).length;
+  const byPlan = limit <= CARDS_PER_MESSAGE;
+
   const onDragEnd = ({ active, over }) => {
-    if (active.id !== over?.id) {
+    if (over && active.id !== over.id) {
       const activeIndex = allPromotionBackup.findIndex(
-        (record) => record.order === active?.id,
+        (record) => record.id === active.id,
       );
       const overIndex = allPromotionBackup.findIndex(
-        (record) => record.order === over?.id,
+        (record) => record.id === over.id,
       );
-      const newOrder = arrayMove(allPromotionBackup, activeIndex, overIndex);
+      const newOrder = renumber(
+        arrayMove(allPromotionBackup, activeIndex, overIndex),
+      );
 
       setAllPromotion(newOrder);
       setAllPromotionBackup(newOrder);
@@ -227,7 +243,9 @@ export default function Promotion() {
       return;
     }
 
-    const reordered = arrayMove(allPromotionBackup, currentIndex, targetIndex);
+    const reordered = renumber(
+      arrayMove(allPromotionBackup, currentIndex, targetIndex),
+    );
     setAllPromotion(reordered);
     setAllPromotionBackup(reordered);
     setEditingOrderId(null);
@@ -371,13 +389,18 @@ export default function Promotion() {
       width: "5%",
       align: "center",
       render: (status, allPromotion) => (
-        <div>
+        <div className="lb-over-cell">
           <Switch
             checkedChildren={t("enable")}
             unCheckedChildren={t("disable")}
             checked={status === 0 ? true : false}
             onChange={() => ChangeStatus(status, allPromotion.id)}
           />
+          {over.includes(allPromotion.id) && (
+            <span className="lb-tag lb-tag--amber">
+              {t(byPlan ? "over_tag_promotion" : "over_tag_line")}
+            </span>
+          )}
         </div>
       ),
     },
@@ -471,6 +494,14 @@ export default function Promotion() {
           {t("add")} {t("promotion")}
         </Button>
       </PageToolbar>
+      {over.length > 0 && (
+        <OverPlanNote>
+          {t(byPlan ? "over_note_promotion" : "over_note_line", {
+            open: openCount,
+            limit: sendable,
+          })}
+        </OverPlanNote>
+      )}
       {/* <TextField
         className="bg-white rounded-md"
         name="password"
@@ -499,11 +530,11 @@ export default function Promotion() {
       /> */}
       <DndContext modifiers={[restrictToVerticalAxis]} onDragEnd={onDragEnd}>
         <SortableContext
-          items={allPromotionBackup.map((i) => i.order)}
+          items={allPromotionBackup.map((i) => i.id)}
           strategy={verticalListSortingStrategy}
         >
           <Table
-            rowKey="order"
+            rowKey="id"
             scroll={{
               x: 800,
             }}
