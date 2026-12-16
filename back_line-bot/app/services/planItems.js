@@ -6,6 +6,7 @@ const db = require("../models");
 const plans = require("./plans");
 const replyCache = require("./replyCache");
 const { PROMOTION_CARDS } = require("./lineLimits");
+const { tidy, hasEmoji } = require("./flexCard");
 
 // The customer's order; the id settles two items with the same number.
 const ORDER = [["order", "ASC"], ["id", "ASC"]];
@@ -26,13 +27,27 @@ const cachedPromotions = async (ownerId, planCode) => {
     return rows.slice(0, limit);
 };
 
-// The answer to a keyword, or null when there is none, it is off, or it is past the plan's limit.
+// The answer to a keyword (its whole row), or null when there is none, it is off, or it is past the
+// plan's limit. Compared here rather than in SQL, so what a member types counts as the keyword however
+// it was typed: capitals, double spaces, letters from a decorative keyboard, เ twice for แ. Most
+// messages are not keywords: they cost this one small query.
 const findKeyword = async (ownerId, planCode, text) => {
-    const hit = await db.keyword.findOne({ attributes: ["id", "content"], where: { keyword: text, ownerId, status: 0 }, order: ORDER });
-    if (!hit) return null; // most messages are not keywords: they cost one query, as before
     const limit = await plans.getLimit(planCode, "keyword");
-    const usable = await db.keyword.findAll({ attributes: ["id"], where: { ownerId, status: 0 }, order: ORDER, limit, raw: true });
-    return usable.some((k) => k.id === hit.id) ? hit : null;
+    if (limit <= 0) return null;
+    const usable = await db.keyword.findAll({ attributes: ["id", "keyword"], where: { ownerId, status: 0 }, order: ORDER, limit, raw: true });
+    const typed = hasEmoji(text) ? null : tidy(text).toLowerCase();
+    // Exactly as typed first: a keyword saved before emoji were left out may still hold one.
+    const hit = usable.find((k) => k.keyword === text) || (typed && usable.find((k) => tidy(k.keyword).toLowerCase() === typed));
+    return hit ? db.keyword.findByPk(hit.id) : null;
+};
+
+// Every keyword a Broadcast may send. One the bot does not answer in the chat (switched off) can be
+// sent too, but open ones take the plan's places first.
+const broadcastKeywordIds = async (ownerId, planCode) => {
+    const limit = await plans.getLimit(planCode, "keyword");
+    if (limit <= 0) return new Set();
+    const rows = await db.keyword.findAll({ attributes: ["id"], where: { ownerId }, order: [["status", "ASC"], ...ORDER], limit, raw: true });
+    return new Set(rows.map((k) => k.id));
 };
 
 // The open game times of one provider the plan covers (the limit counts per provider), narrowed by `where`.
@@ -62,4 +77,4 @@ const broadcastGameTimeIds = async (ownerId, planCode) => {
     return ids;
 };
 
-module.exports = { ORDER, promotionLimit, openPromotions, cachedPromotions, findKeyword, findOpenGameTime, broadcastGameTimeIds };
+module.exports = { ORDER, promotionLimit, openPromotions, cachedPromotions, findKeyword, broadcastKeywordIds, findOpenGameTime, broadcastGameTimeIds };

@@ -131,6 +131,29 @@ const saveCatalogImage = async (file, { folder, max, pngQuality }) => {
     }
 };
 
+// A picture in a keyword card: the whole picture, at most what LINE draws (1024 x 1024), as JPEG, or PNG
+// when it has transparency. Returns { src, w, h } with the path the card keeps (forward slashes), or
+// null when it cannot be read.
+const CARD_MAX = { width: 1024, height: 1024 };
+const saveCardImage = async (file, folder) => {
+    try {
+        const input = await readImage(file.path);
+        const resized = shrink(sharp(input).rotate(), CARD_MAX);
+        const opaque = (await sharp(input).stats()).isOpaque;
+        const { data, info } = await (opaque
+            ? resized.flatten({ background: "#ffffff" }).jpeg({ quality: 85, mozjpeg: true })
+            : resized.png({ palette: true, quality: 90 })
+        ).toBuffer({ resolveWithObject: true });
+        const name = path.parse(file.filename).name + (opaque ? ".jpg" : ".png");
+        await fs.promises.writeFile(path.resolve(file.destination, "resized", name), data);
+        return { src: `app/images/${folder}/resized/${name}`, w: info.width, h: info.height };
+    } catch (err) {
+        return null;
+    } finally {
+        await fs.promises.unlink(file.path).catch(() => {});
+    }
+};
+
 // Deletes a stored picture. Pass only a path read from the database (app\images\... as saved on
 // Windows, or app/images/...), never one from a request. Anything that resolves outside app/images
 // is refused. Returns true when a file was removed; a missing file is not an error.
@@ -159,6 +182,6 @@ const removeStoredImages = (paths) =>
     );
 
 module.exports = {
-    shrink, shrinkWebpInPlace, shrinkStillInPlace, saveCover, saveCatalogImage, removeStoredImage, removeStoredImages,
+    shrink, shrinkWebpInPlace, shrinkStillInPlace, saveCover, saveCatalogImage, saveCardImage, removeStoredImage, removeStoredImages,
     GAME_MAX, PROVIDER_MAX, BUTTON_MAX,
 };

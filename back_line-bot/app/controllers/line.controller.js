@@ -11,6 +11,8 @@ const planItems = require("../services/planItems");
 const usageCounter = require("../services/usageCounter");
 const { bkkClock } = require("../services/broadcastRepeat");
 const { replyMessage } = require("../services/lineApi");
+const { tidy, hasEmoji } = require("../services/flexCard");
+const { messageOf } = require("../services/keywordCards");
 
 const { Op, col } = require("sequelize");
 const { default: generateRandomFlex } = require('./function/game');
@@ -116,7 +118,9 @@ exports.webhookLine = async (req, res) => {
 
 // A text message: BONUSTIME, PROMOTION, or one of the customer's keywords.
 const replyToText = async (event, { token, OwnerData, ownerId, planCode }) => {
-    const text = event.message.text.trim().toUpperCase();
+    // BONUSTIME and PROMOTION in any capitals or from a decorative keyboard, but not with emoji around them.
+    const raw = event.message.text;
+    const text = (hasEmoji(raw) ? raw.trim() : tidy(raw)).toUpperCase();
     if (text === 'BONUSTIME') {
         const flexMessage = await buildBonustimeFlex(BASE_URL, OwnerData, ownerId);
         usageCounter.add("num_bonustime", OwnerData.id);
@@ -149,10 +153,7 @@ const replyToText = async (event, { token, OwnerData, ownerId, planCode }) => {
     const data = await planItems.findKeyword(OwnerData.id, planCode, event.message.text);
     if (data) {
         usageCounter.add("num_keyword", OwnerData.id);
-        await replyMessage(token, event.replyToken, {
-            type: 'text',
-            text: `${data.content} `,
-        });
+        await replyMessage(token, event.replyToken, messageOf(data));
     }
 };
 

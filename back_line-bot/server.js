@@ -62,6 +62,7 @@ require('./app/routes/owner.routes')(app);
 require('./app/routes/button.routes')(app);
 require('./app/routes/line.routes')(app);
 require('./app/routes/keyword.routes')(app);
+require('./app/routes/card_template.routes')(app);
 require('./app/routes/promotion.routes')(app);
 require('./app/routes/owner_game_time.routes')(app);
 require('./app/routes/usage.routes')(app);

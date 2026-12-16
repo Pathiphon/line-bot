@@ -5,8 +5,8 @@
 // The first admin comes from the environment, never from this file:
 //   ADMIN_USERNAME=... ADMIN_PASSWORD=... npm run db:setup
 //
-// Safe to run again: an existing table is never changed, an existing row is never overwritten, and
-// the catalog is only loaded into empty tables. Later schema changes go here as new steps.
+// Safe to run again: an existing table only gains the columns it is missing, an existing row is never
+// overwritten, and the catalog and card templates are only loaded into empty tables. Later schema changes go here as new steps.
 require("../app/config/env"); // back_line-bot/.env, before anything reads process.env
 const fs = require("fs");
 const path = require("path");
@@ -31,6 +31,37 @@ async function createTables() {
     }
     await db.sequelize.sync();
     log("tables ready");
+}
+
+// ─── 1b. Columns added after a table first existed ──────────────────────────
+// Each is added only when missing, with a default that leaves the rows already there as they were.
+const S = db.Sequelize;
+const COLUMNS = [
+    // Keywords that answer with a Flex card (services/flexCard.js).
+    ["keywords", "type", { type: S.STRING(10), allowNull: false, defaultValue: "text" }],
+    ["keywords", "alt_text", { type: S.STRING(100), allowNull: true }],
+    ["keywords", "card", { type: S.TEXT("medium"), allowNull: true }],
+    ["keywords", "cardTemplateId", { type: S.INTEGER, allowNull: true, references: { model: "card_templates", key: "id" }, onUpdate: "CASCADE", onDelete: "SET NULL" }],
+    // Broadcasts that send a keyword's answer.
+    ["broadcast_items", "keywordId", { type: S.INTEGER, allowNull: true, references: { model: "keywords", key: "id" }, onUpdate: "CASCADE", onDelete: "SET NULL" }],
+];
+
+async function columns() {
+    for (const [table, column, def] of COLUMNS) {
+        const current = await qi.describeTable(table);
+        if (current[column]) continue;
+        await qi.addColumn(table, column, def);
+        log(`added ${table}.${column}`);
+    }
+    // The database default treats ป่า and ป้า, and every emoji, as one word. Keywords differ by tone
+    // marks, so this column tells them apart (upper and lower case still count as the same).
+    const [[kw]] = await db.sequelize.query(
+        "SELECT COLLATION_NAME AS co FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'keywords' AND COLUMN_NAME = 'keyword'"
+    );
+    if (kw.co !== "utf8mb4_0900_as_ci") {
+        await db.sequelize.query("ALTER TABLE keywords MODIFY keyword VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci DEFAULT 'keyword'");
+        log(`keywords.keyword collation changed from ${kw.co} to utf8mb4_0900_as_ci`);
+    }
 }
 
 // ─── 2. Indexes ─────────────────────────────────────────────────────────────
@@ -136,6 +167,19 @@ async function catalog() {
     }
 }
 
+// ─── 4b. Card templates ─────────────────────────────────────────────────────
+// The designs customers start their keyword cards from. Only into an empty table: the admin changes,
+// hides and adds to them in the back office (แบบการ์ด).
+async function cardTemplates() {
+    if ((await db.card_template.count()) > 0) {
+        log("card_templates already has rows, left as is");
+        return;
+    }
+    const list = require("./seed/cardTemplates");
+    for (const [i, t] of list.entries()) await db.card_template.create({ ...t, order: i + 1, status: 0 });
+    log(`loaded ${list.length} card templates`);
+}
+
 // ─── 5. First admin ─────────────────────────────────────────────────────────
 async function firstAdmin() {
     if ((await db.user.count()) > 0) return;
@@ -152,9 +196,11 @@ async function firstAdmin() {
 
 const STEPS = [
     ["tables", createTables],
+    ["columns", columns],
     ["indexes", indexes],
     ["basics", basics],
     ["catalog", catalog],
+    ["card templates", cardTemplates],
     ["admin", firstAdmin],
 ];
 

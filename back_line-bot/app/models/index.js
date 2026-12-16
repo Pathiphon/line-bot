@@ -33,6 +33,7 @@ db.button = require("../models/button.model.js")(sequelize, Sequelize);
 db.owners = require("../models/owners.model.js")(sequelize, Sequelize);
 db.line = require("../models/line.model.js")(sequelize, Sequelize);
 db.keyword = require("../models/keyword.model.js")(sequelize, Sequelize);
+db.card_template = require("../models/card_template.model.js")(sequelize, Sequelize);
 db.promotion = require("../models/promotion.model.js")(sequelize, Sequelize);
 
 db.owner_provider_setting = require("../models/owner_provider_setting.model.js")(sequelize, Sequelize);
@@ -156,6 +157,14 @@ db.usage.belongsTo(db.owners, { foreignKey: { name: 'ownerId', allowNull: false 
 
 db.owners.hasMany(db.keyword, { foreignKey: { name: 'ownerId', allowNull: false }, onDelete: 'CASCADE' });
 db.keyword.belongsTo(db.owners, { foreignKey: { name: 'ownerId', allowNull: false }, onDelete: 'CASCADE' });
+
+// Which template a card was made from, only to count them: deleting the template keeps the card.
+db.card_template.hasMany(db.keyword, { foreignKey: { name: 'cardTemplateId', allowNull: true }, onDelete: 'SET NULL' });
+db.keyword.belongsTo(db.card_template, { foreignKey: { name: 'cardTemplateId', allowNull: true }, onDelete: 'SET NULL' });
+// A broadcast that sends a keyword's answer. Deleting the keyword keeps the broadcast (its keywordId
+// becomes null and it cannot go out until another one is chosen).
+db.keyword.hasMany(db.broadcast_items, { foreignKey: { name: 'keywordId', allowNull: true }, onDelete: 'SET NULL' });
+db.broadcast_items.belongsTo(db.keyword, { foreignKey: { name: 'keywordId', allowNull: true }, onDelete: 'SET NULL' });
 
 db.owners.hasMany(db.promotion, { foreignKey: { name: 'ownerId', allowNull: false }, onDelete: 'CASCADE' });
 db.promotion.belongsTo(db.owners, { foreignKey: { name: 'ownerId', allowNull: false }, onDelete: 'CASCADE' });
