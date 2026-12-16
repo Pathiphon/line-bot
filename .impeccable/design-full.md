@@ -412,8 +412,8 @@ The home page reads at a larger scale on a 16px/1.6 base.
 - **< 1200px:** `lb-grid-main` collapses to one column (side panels move below).
 - **< 1024px:** the rail becomes an off-canvas drawer (width min(280px, 86vw), slides in over 200ms with `--ease-out`, navy scrim at 45%), a 40px burger appears in the bar, the closed rail is `inert`, focus moves into the rail on open and back to the burger on close, Escape closes it. Bar and content padding drop to 16px.
 - **< 480px:** the sign-in card tightens to 28px 20px 20px padding on 16px page margins.
-- **< 768px:** stat strips become 2x2; the header scorebug shrinks to 60px and hides its limit strip; plan facts go to 2 columns; the plan comparison table becomes stacked plan cards; the admin customer table switches to compact stacked cells with full-width actions (antd `Grid.useBreakpoint().md === false`); legacy panels pad 8px.
-- **< 600px:** the top-bar chip's limit strip is hidden completely; full limits live on the Overview and Plan pages and in notices.
+- **< 768px:** stat strips become 2x2; the header scorebug shrinks to 60px and hides its limit strip; the plan page's status panel stacks (its three steps stack from 900px down); the admin customer table switches to compact stacked cells with full-width actions (antd `Grid.useBreakpoint().md === false`); legacy panels pad 8px.
+- **< 600px:** the top-bar chip's limit strip is hidden completely; full limits live on the Overview page and in notices.
 
 ### Public home page (`/`)
 **Nav.** Sticky 72px navy bar (`--nav-h`, 64px under 860px), padding 0 64px, ink-700 bottom hairline: brand (34px logo, 18px/600 name), four in-page links (15px rail-text, 30px apart), and on the right a small ghost "เข้าสู่ระบบ" and a small go "ติดต่อเรา". Every contact link on `/` (nav, hero, closing, footer) opens the LINE ID set in the operator panel under Website settings, read from the public `GET /api/subscription/contact` (`useContactUrl`, `front_line-bot/src/components/front/useContactUrl.js`); `LINE_URL` in `siteConfig.js` is only the fallback while that setting is empty. Every section sets `scroll-margin-top: var(--nav-h)`.
@@ -519,6 +519,9 @@ Plan code, days clock and limit strip in one inline-flex bar with a hairline bor
 
 ### Overview trend (`/login`)
 The owner overview: a stat strip whose four cells are buttons (`aria-pressed`) carrying today's count, the change from yesterday and a 30px 14-day line (grey; navy with a green end dot on the pressed cell). The pressed cell picks the series of `TrendChart` (`front_line-bot/src/ui/TrendChart.jsx`): a 2px navy monotone line over a 12% navy fade on hairline grid, Kanit ticks, only the peak labelled. Today is the live dot (one soft ping) and its stretch is drawn open (2/5 dash, ink-400) because the day is still running. Hover or arrow keys show one tooltip with all four counts; a Chart / Table switch keeps every number reachable. The line draws itself once, left to right, on open (1.1s ease-out); switching series cuts. The plan panel on the right holds days left, the match clock ruler, the limit meters and the renew action.
+
+### Plan & renewal page
+`front_line-bot/src/components/owner/panel/PlanPage.jsx` (`lb-pl-*`). It answers one question: how do I renew? A status panel first: days left as a 48px Kanit number (amber-ink at 7 days or less; a red-ink word once expired), then the date a renewal reaches, drawn as one 26px bar a day: days left in the `clockTone` colour, added days in live-tint with a hairline (two blocks past 62 days). Below, three numbered steps, numbered because they are a real order: choose a plan (radio rows on hairlines, the customer's own plan first, trials never listed, an amber-tint note when the pick drops something in use), transfer (amount and the operator's payment text), tell the operator (a ready message; one primary button copies it and opens LINE). The history is a folded table at the bottom. The expiry strip under the top bar is not shown here.
 
 ### Day Rail (signature, `/`)
 The 24-hour clock of the home page, in the sticky 200px column of the day. `Rail` in `MainWebsite.jsx`, a `<nav>` labelled "ช่วงเวลาของวัน".
