@@ -1,0 +1,112 @@
+/* LINE Flex drawn from its JSON (FlexView.jsx). The phone's own typeface, as LINE uses the device's. */
+.lb-fx {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  color: #111;
+  font-family: "Noto Sans Thai", "Anuphan", system-ui, sans-serif;
+  line-height: 1.4;
+  text-align: start;
+}
+.lb-fx * {
+  min-width: 0;
+}
+.lb-fx-grow {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+.lb-fx-grow > .lb-fx-body {
+  flex: 1 0 auto !important;
+}
+.lb-fx-btn {
+  display: grid;
+  align-items: center;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-size: 16px;
+  text-align: center;
+}
+.lb-fx-btn > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-fx-ghost {
+  opacity: 0.45;
+}
+.lb-fx-none {
+  display: grid;
+  place-items: center;
+  background: #cfd8e3;
+  color: #6b7d94;
+  font-size: 30px;
+}
+.lb-fx-rail {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* In the chat. */
+.lb-ph-msg > .lb-fx {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.lb-ph-msg > .lb-fx-rail {
+  flex: 1;
+  margin-right: -6px;
+  padding: 0 6px 6px 0;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-color: rgba(14, 26, 43, 0.45) transparent;
+  scrollbar-width: thin;
+}
+.lb-ph-msg .lb-fx-rail > .lb-fx {
+  max-width: 100%;
+  scroll-snap-align: start;
+}
+.lb-ph-chat [data-act] {
+  cursor: pointer;
+}
+.lb-ph-chat [data-act]:active {
+  opacity: 0.7;
+}
+/* While a card is being made: press a part to go to its field. */
+.lb-ph-chat.is-edit [data-f] {
+  cursor: pointer;
+}
+.lb-ph-chat.is-edit [data-f]:hover {
+  border-radius: 4px;
+  outline: 2px dashed rgba(127, 150, 180, 0.9);
+  outline-offset: 2px;
+}
+.lb-ph-chat.is-edit [data-f].is-at {
+  border-radius: 4px;
+  box-shadow: 0 0 0 4px var(--ink-900);
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* A card as a small picture. */
+.lb-fx-thumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: #a3bcdc;
+}
+.lb-fx-thumb > span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max-content;
+  transform-origin: 0 0;
+  visibility: hidden;
+}
+.lb-fx-thumb .lb-ph-bub {
+  display: block;
+}

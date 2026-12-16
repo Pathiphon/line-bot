@@ -174,7 +174,8 @@ const Back = () => (
   </svg>
 );
 
-export function ChatPhone({ owner, title, action, said, note, open, onClose, children }) {
+// The panel and the phone's frame; `children` is what the screen shows.
+export function PhonePanel({ title, action, note, open, onClose, children }) {
   const { c } = useCopy();
   useEffect(() => {
     if (!open) return undefined;
@@ -182,7 +183,6 @@ export function ChatPhone({ owner, title, action, said, note, open, onClose, chi
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
-  const icon = imgUrl(owner?.img_icon);
   return (
     <aside className={`lb-gp-phone${open ? " is-open" : ""}`} aria-label={c("gp_chat_label")} onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="lb-panel">
@@ -193,25 +193,38 @@ export function ChatPhone({ owner, title, action, said, note, open, onClose, chi
         </div>
         <div className="lb-gp-phone-body">
           <div className="lb-ph-frame">
-            <div className="lb-ph-screen">
-              <div className="lb-ph-bar-top">
-                <Back />
-                <img src={icon} onError={onImgError} alt="" />
-                <span>{owner?.name}</span>
-              </div>
-              <div className="lb-ph-chat">
-                <span className="lb-gp-me">{said}</span>
-                <div className="lb-ph-msg">
-                  <img src={icon} onError={onImgError} alt="" className="lb-ph-avatar" />
-                  {children}
-                </div>
-              </div>
-            </div>
+            <div className="lb-ph-screen">{children}</div>
           </div>
           {note && <p className="lb-ph-note">{note}</p>}
         </div>
       </div>
     </aside>
+  );
+}
+// The bot's name on top of the chat, and something it says.
+export const ChatTop = ({ owner }) => (
+  <div className="lb-ph-bar-top">
+    <Back />
+    <img src={imgUrl(owner?.img_icon)} onError={onImgError} alt="" />
+    <span>{owner?.name}</span>
+  </div>
+);
+export const BotSays = ({ owner, children }) => (
+  <div className="lb-ph-msg">
+    <img src={imgUrl(owner?.img_icon)} onError={onImgError} alt="" className="lb-ph-avatar" />
+    {children}
+  </div>
+);
+
+export function ChatPhone({ owner, said, children, ...panel }) {
+  return (
+    <PhonePanel {...panel}>
+      <ChatTop owner={owner} />
+      <div className="lb-ph-chat">
+        <span className="lb-gp-me">{said}</span>
+        <BotSays owner={owner}>{children}</BotSays>
+      </div>
+    </PhonePanel>
   );
 }
 

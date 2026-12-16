@@ -105,6 +105,49 @@ export const gameCards = (data) => {
   }));
 };
 
+// The list of chats with the notification over it: where the notification text (altText) is read.
+export function ChatList({ t, icon, account, clock, alt }) {
+  return (
+    <div className="lb-ph-list">
+      <div className="lb-ph-bar-top is-title">{t("cmp_list_title")}</div>
+      <div className="lb-ph-search">{t("cmp_list_search")}</div>
+      <div className="lb-ph-row is-new">
+        <img src={icon} onError={onImgError} alt="" />
+        <div>
+          <div className="lb-ph-row-top">
+            <b>{account}</b>
+            <span className="num">{clock}</span>
+          </div>
+          <div className="lb-ph-row-top">
+            <span className="lb-ph-row-alt">{alt}</span>
+            <span className="lb-ph-unread num">1</span>
+          </div>
+        </div>
+      </div>
+      {[46, 38, 52, 30, 44].map((w, i) => (
+        <div key={i} className="lb-ph-row is-ghost" aria-hidden>
+          <span />
+          <div>
+            <i style={{ width: `${w}%` }} />
+            <i style={{ width: `${w + 22}%` }} />
+          </div>
+        </div>
+      ))}
+      <div className="lb-ph-notif">
+        <img src={icon} onError={onImgError} alt="" />
+        <div>
+          <div className="lb-ph-notif-top">
+            <span>LINE</span>
+            <span>{t("cmp_list_now")}</span>
+          </div>
+          <b>{account}</b>
+          <div className="lb-ph-row-alt">{alt}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function PhonePreview({ t, view, onView, owner, account, alt, type, data, clock, dayStamp, note }) {
   const L = LABELS[owner?.language] || LABELS.EN;
   const icon = imgUrl(owner?.img_icon);
@@ -194,43 +237,7 @@ export default function PhonePreview({ t, view, onView, owner, account, alt, typ
                 <div className="lb-ph-input">Aa</div>
               </>
             ) : (
-              <div className="lb-ph-list">
-                <div className="lb-ph-bar-top is-title">{t("cmp_list_title")}</div>
-                <div className="lb-ph-search">{t("cmp_list_search")}</div>
-                <div className="lb-ph-row is-new">
-                  <img src={icon} onError={onImgError} alt="" />
-                  <div>
-                    <div className="lb-ph-row-top">
-                      <b>{account}</b>
-                      <span className="num">{clock}</span>
-                    </div>
-                    <div className="lb-ph-row-top">
-                      <span className="lb-ph-row-alt">{altShown}</span>
-                      <span className="lb-ph-unread num">1</span>
-                    </div>
-                  </div>
-                </div>
-                {[46, 38, 52, 30, 44].map((w, i) => (
-                  <div key={i} className="lb-ph-row is-ghost" aria-hidden>
-                    <span />
-                    <div>
-                      <i style={{ width: `${w}%` }} />
-                      <i style={{ width: `${w + 22}%` }} />
-                    </div>
-                  </div>
-                ))}
-                <div className="lb-ph-notif">
-                  <img src={icon} onError={onImgError} alt="" />
-                  <div>
-                    <div className="lb-ph-notif-top">
-                      <span>LINE</span>
-                      <span>{t("cmp_list_now")}</span>
-                    </div>
-                    <b>{account}</b>
-                    <div className="lb-ph-row-alt">{altShown}</div>
-                  </div>
-                </div>
-              </div>
+              <ChatList t={t} icon={icon} account={account} clock={clock} alt={altShown} />
             )}
           </div>
         </div>

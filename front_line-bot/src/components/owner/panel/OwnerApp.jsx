@@ -34,6 +34,7 @@ const Game = lazy(() => import("../Game/Game"));
 const GameDetail = lazy(() => import("../Game/Game_Detail"));
 const Promotion = lazy(() => import("../Promotion/Promotion"));
 const Keyword = lazy(() => import("../Keyword/Keyword"));
+const KeywordEdit = lazy(() => import("../Keyword/KeywordEdit"));
 const Broadcast = lazy(() => import("../Broadcast/Broadcast"));
 const CreateBroadcast = lazy(() => import("../Broadcast/Create_Broadcast"));
 const Account = lazy(() => import("../Account/Account"));
@@ -101,6 +102,8 @@ export default function OwnerApp() {
     ["/login/setting", c("nav_flex")],
     ["/login/game_setting", c("nav_games")],
     ["/login/promotion", c("nav_promotions")],
+    ["/login/keyword/new", c("nav_keyword_new")],
+    ["/login/keyword/edit", c("nav_keyword_edit")],
     ["/login/keyword", c("nav_keywords")],
     ["/login/broadcast/create", c("nav_broadcast_create")],
     ["/login/broadcast/edit", c("nav_broadcast_edit")],
@@ -194,7 +197,9 @@ export default function OwnerApp() {
           <Route path="/game_setting" element={<Bare><Game /></Bare>} />
           <Route path="/game_setting/:providerSettingId" element={<Bare><GameDetail /></Bare>} />
           <Route path="/promotion" element={gate("promotion", <Promotion />)} />
-          <Route path="/keyword" element={gate("keyword", <Keyword />)} />
+          <Route path="/keyword" element={gate("keyword", <Keyword />, Bare)} />
+          <Route path="/keyword/new" element={gate("keyword", <KeywordEdit key="new" />, Bare)} />
+          <Route path="/keyword/edit/:id" element={gate("keyword", <KeywordEdit key="edit" />, Bare)} />
           <Route path="/broadcast" element={gate("broadcast", <Broadcast />, Bare)} />
           <Route path="/broadcast/create" element={gate("broadcast", <CreateBroadcast />, Bare)} />
           <Route path="/broadcast/edit/:id" element={gate("broadcast", <CreateBroadcast key="edit" />, Bare)} />
