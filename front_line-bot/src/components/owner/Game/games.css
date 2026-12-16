@@ -782,6 +782,10 @@
   display: flex;
   flex-direction: column;
   gap: 28px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .lb-gp-foot {
   display: flex;

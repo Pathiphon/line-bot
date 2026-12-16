@@ -45,7 +45,7 @@ function BulkDrawer({ open, count, saving, onClose, onSave }) {
   return (
     <Drawer
       open={open}
-      onClose={onClose}
+      onClose={() => !saving && onClose()} // what is being saved stays on screen until the answer comes
       width="min(480px, 100vw)"
       destroyOnClose
       className="lb-gp-drawer"
@@ -53,7 +53,7 @@ function BulkDrawer({ open, count, saving, onClose, onSave }) {
       footer={
         <div className="lb-gp-foot">
           {need && <p role="alert">{c("gp_bulk_need")}</p>}
-          <Button onClick={onClose}>{c("gp_cancel")}</Button>
+          <Button disabled={saving} onClick={onClose}>{c("gp_cancel")}</Button>
           <Button type="primary" loading={saving} onClick={save}>
             {c("gp_bulk_save", { n: count })}
           </Button>
@@ -65,6 +65,7 @@ function BulkDrawer({ open, count, saving, onClose, onSave }) {
       </p>
       <RangeFields
         stacked
+        disabled={saving}
         value={draft}
         errors={errors}
         placeholder={c("gp_bulk_same")}
@@ -189,7 +190,7 @@ export default function Game() {
     const ids = [...picked];
     setSaving(true);
     if (await setStatus(ids, status)) {
-      setPicked(new Set());
+      pick(ids, false);
       OpenNotification({ message: c(status ? "gp_did_off" : "gp_did_on", { n: ids.length }), type: 1 });
     }
     setSaving(false);
@@ -200,7 +201,7 @@ export default function Game() {
     try {
       await apiauth.put("api/game_provider/updateNumberOwnerProvider", { providerIds: ids, ...body });
       setRows((list) => list.map((p) => (ids.includes(p.id) ? { ...p, ...body } : p)));
-      setPicked(new Set());
+      pick(ids, false);
       setBulk(false);
       OpenNotification({ message: c("gp_did_bulk", { n: ids.length }), type: 1 });
     } catch {

@@ -12,8 +12,8 @@ import { digitsOnly, GameTiles, Grip, Hours, SortList, SortRow, Stretch } from "
 
 const END_QUICK = ["12:00", "18:00", "21:00", "23:59"];
 const NEW = { name: "", a: null, b: null, on: true, games: [] };
-const LOW = { w: 1, s: 1, m: 100 }; // the least each number can be
-const okNum = (g, { key, max }) => g[key] !== "" && Number(g[key]) >= LOW[key] && Number(g[key]) <= max;
+// The same limits as the provider's ranges, so numbers drawn from those always pass.
+const okNum = (g, { key, max }) => g[key] !== "" && Number(g[key]) >= 1 && Number(g[key]) <= max;
 
 const problemWith = (d) => {
   if (!d.name.trim()) return "gp_s_e_name";
@@ -75,7 +75,7 @@ export default function SetDrawer({ set, providerSettingId, games, others, range
   return (
     <Drawer
       open={!!set}
-      onClose={onClose}
+      onClose={() => !saving && onClose()} // what is being saved stays on screen until the answer comes
       width="min(760px, 100vw)"
       destroyOnClose
       className="lb-gp-drawer"
@@ -83,14 +83,14 @@ export default function SetDrawer({ set, providerSettingId, games, others, range
       footer={
         <div className="lb-gp-foot">
           {problem && <p role="alert">{c(problem)}</p>}
-          <Button onClick={onClose}>{c("gp_cancel")}</Button>
+          <Button disabled={saving} onClick={onClose}>{c("gp_cancel")}</Button>
           <Button type="primary" loading={saving} onClick={save}>
             {c("gp_s_save")}
           </Button>
         </div>
       }
     >
-      <div className="lb-gp-stack">
+      <fieldset className="lb-gp-stack" disabled={saving}>
         <div>
           <div className="lb-gp-set-form">
             <div>
@@ -211,7 +211,7 @@ export default function SetDrawer({ set, providerSettingId, games, others, range
           <h3 className="lb-gp-h-tiles">{c("gp_s_more")}</h3>
           <GameTiles games={games} picked={d.games.map((g) => g.id)} onToggle={toggle} />
         </div>
-      </div>
+      </fieldset>
     </Drawer>
   );
 }

@@ -35,27 +35,27 @@ export default function GamesDrawer({ open, name, games, chosen, onClose, onSave
   return (
     <Drawer
       open={open}
-      onClose={onClose}
+      onClose={() => !saving && onClose()} // what is being saved stays on screen until the answer comes
       width="min(760px, 100vw)"
       destroyOnClose
       className="lb-gp-drawer"
       title={c("gp_g_title")}
       footer={
         <div className="lb-gp-foot">
-          <Button onClick={onClose}>{c("gp_cancel")}</Button>
+          <Button disabled={saving} onClick={onClose}>{c("gp_cancel")}</Button>
           <Button type="primary" loading={saving} disabled={!all && !ids.length} onClick={save}>
             {all ? c("gp_g_use_all") : c("gp_g_use", { n: ids.length })}
           </Button>
         </div>
       }
     >
-      <div className="lb-gp-stack">
+      <fieldset className="lb-gp-stack" disabled={saving}>
         <div>
           {option(true, c("gp_g_all", { name }), c("gp_g_all_p"))}
           {option(false, c("gp_g_own"), c("gp_g_own_p"))}
         </div>
         {!all && <GameTiles games={games} picked={ids} onToggle={toggle} />}
-      </div>
+      </fieldset>
     </Drawer>
   );
 }

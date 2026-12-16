@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Button, Switch } from "antd";
 import { LeftOutlined, LockOutlined, MobileOutlined, RetweetOutlined, RightOutlined } from "@ant-design/icons";
@@ -44,10 +44,17 @@ export default function Game_Detail() {
   const [at, setAtTime] = useState(null); // the time looked at; null = now
   const [seed, setSeed] = useState(1);
   const [draft, setDraft] = useState(null); // the ranges being edited, as typed
-  const [saving, setSaving] = useState(false);
+  const [savingId, setSavingId] = useState(null); // the provider whose ranges are being saved
   const [phone, setPhone] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [editing, setEditing] = useState(null); // the time set in the drawer; {} = a new one
+
+  // The screen stays mounted while the provider changes: an answer that arrives late belongs to the
+  // provider it was asked for, and must not touch the one on screen now.
+  const onScreen = useRef(id);
+  onScreen.current = id;
+  const asked = useRef(0);
+  const saving = savingId === id;
 
   const p = list?.find((x) => x.id === id);
 
@@ -69,16 +76,21 @@ export default function Game_Detail() {
 
   const providerId = p?.providerId;
   const load = useCallback(async () => {
-    if (!providerId) return;
+    if (!providerId || onScreen.current !== id) return;
+    asked.current += 1;
+    const turn = asked.current;
+    const late = () => turn !== asked.current || onScreen.current !== id;
+    setFailed(false);
     try {
       const [games, chosen, sets] = await Promise.all([
         apiauth.get(`api/game/allGameOwner/${providerId}`),
         withSets ? apiauth.get(`api/game_provider/getOwnerGameSetting/${id}`) : { data: [] },
         withSets ? apiauth.get(`api/owner_game_time/getAllGameTime/${id}`) : { data: [] },
       ]);
+      if (late()) return;
       setData({ id, games: games.data.map(toGame), chosen: chosen.data.map((x) => x.gameId), sets: sets.data.map(toSet) });
     } catch {
-      setFailed(true);
+      if (!late()) setFailed(true);
     }
   }, [id, providerId, withSets]);
   useEffect(() => {
@@ -89,6 +101,8 @@ export default function Game_Detail() {
   useEffect(() => {
     setAtTime(null);
     setDraft(null);
+    setChoosing(false);
+    setEditing(null);
     window.scrollTo(0, 0);
   }, [id]);
 
@@ -175,22 +189,22 @@ export default function Game_Detail() {
   };
   const saveRange = async () => {
     const body = rangeBody(draft);
-    setSaving(true);
+    setSavingId(id);
     try {
       await apiauth.put(`api/game_provider/updateNumberProviderByOwner/${id}`, body);
       patchRow(body);
-      setDraft(null);
+      if (onScreen.current === id) setDraft(null);
       done("gp_did_range");
     } catch {
       oops();
     }
-    setSaving(false);
+    setSavingId((v) => (v === id ? null : v));
   };
   const saveGames = async (ids) => {
     try {
       await apiauth.post(`api/game_provider/crateOwnerGameSetting/${id}`, { selectedProviderIds: ids.map((gameId, i) => ({ gameId, order: i + 1 })) });
       patchData({ chosen: ids });
-      setChoosing(false);
+      if (onScreen.current === id) setChoosing(false);
       done("gp_did_games");
     } catch {
       oops();
@@ -229,11 +243,12 @@ export default function Game_Detail() {
     }
   };
   const savedSet = (s) => {
+    done("gp_did_set");
+    reload();
+    if (onScreen.current !== id) return;
     setEditing(null);
     setAtTime(s.a); // show what was just set up
-    done("gp_did_set");
     load();
-    reload();
   };
 
   const many = (playing ? playing.games : pool).length > CARDS;
@@ -345,11 +360,11 @@ export default function Game_Detail() {
               <div className="lb-gp-line">
                 <span>{c("gp_between")}</span>
               </div>
-              <RangeFields value={draft || asText(rangeOf(p))} errors={dirty ? errors : {}} disabled={locked} onChange={setDraft} />
+              <RangeFields value={draft || asText(rangeOf(p))} errors={dirty ? errors : {}} disabled={locked || saving} onChange={setDraft} />
               {dirty && (
                 <div className="lb-gp-save" role="status">
                   <span>{c("gp_unsaved")}</span>
-                  <Button size="small" onClick={() => setDraft(null)}>
+                  <Button size="small" disabled={saving} onClick={() => setDraft(null)}>
                     {c("gp_undo")}
                   </Button>
                   <Button size="small" type="primary" disabled={wrong} loading={saving} onClick={saveRange}>
