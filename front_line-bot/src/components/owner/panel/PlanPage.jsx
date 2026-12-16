@@ -1,104 +1,183 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import dayjs from "dayjs";
-import { Button } from "antd";
-import { CheckOutlined, CopyOutlined, DownOutlined, MessageOutlined } from "@ant-design/icons";
+import { CheckOutlined, DownOutlined, ExclamationCircleOutlined, MessageOutlined, MobileOutlined } from "@ant-design/icons";
 import { useOwnerStatus } from "./useOwnerStatus";
 import { useCopy } from "../../../ui/copy";
-import { PlanOverflow } from "../../../ui/overPlan";
-import copyText from "../../../ui/copyText";
+import { PlanOverflow, planOverflow } from "../../../ui/overPlan";
 import { describeHistory } from "../../../ui/history";
-import { clockTone, fmtBaht, fmtDate, fmtNum } from "../../../ui/format";
+import { fmtBaht, fmtDate, fmtNum } from "../../../ui/format";
 import { lineUrl } from "../../front/useContactUrl";
+import PlanPhone from "./PlanPhone";
+import { SAMPLE_COUNT, SampleArt } from "./samplePromos";
+import "./plan.css";
 
+// The rows of the board, in the order that sells: what members meet first on top.
+const ROWS = ["bonus", "promotion", "gameTime", "keyword", "broadcast", "daily"];
 const FEATURES = ["promotion", "keyword", "gameTime", "broadcast"];
-// Above this many days a bar per day is too thin to read; the same strip is then drawn as two blocks.
-const MAX_DAY_BARS = 62;
+const limitOf = (limits, row) => Number(limits[row === "daily" ? "broadcastDaily" : row]) || 0;
 
-// What the customer most likely renews with: the plan they have, else the cheapest one that
-// holds everything they already set up (a trial, or a plan no longer on sale).
-const suggestPlan = (choices, status) => {
-  const own = choices.find((p) => p.code === status.plan_code);
-  if (own) return own;
-  const byPrice = [...choices].sort((a, b) => a.price - b.price);
-  return byPrice.find((p) => (status.usage || []).every((u) => u.used <= Number(p.limits[u.key]))) || byPrice[byPrice.length - 1];
-};
-
-function CopyButton({ text }) {
-  const { c } = useCopy();
-  const [state, setState] = useState("idle");
-  const copy = async () => {
-    setState((await copyText(text)) ? "done" : "failed");
-    setTimeout(() => setState("idle"), 1800);
-  };
-  return (
-    <Button onClick={copy} icon={state === "done" ? <CheckOutlined /> : <CopyOutlined />} aria-live="polite">
-      {c(state === "done" ? "copied" : state === "failed" ? "copy_failed" : "copy")}
-    </Button>
+// "*x*" in the copy marks the words to stress.
+const rich = (text, className) =>
+  text.split("*").map((part, i) =>
+    i % 2 ? (
+      <b key={i} className={className}>
+        {part}
+      </b>
+    ) : (
+      part
+    )
   );
+
+/**
+ * Where the customer stands among the plans on sale (cheapest first), and which one to light up first.
+ *   own     their plan when it is still sold; a trial or a withdrawn plan is not
+ *   target  the plan the headline speaks for: the cheapest bigger one that holds what they already made
+ */
+function advise(choices, status) {
+  const at = choices.findIndex((p) => p.code === status.plan_code);
+  const own = at >= 0 ? choices[at] : null;
+  const biggest = choices[choices.length - 1];
+  const fits = (p) => planOverflow(status.usage, p.limits).fits;
+  const { have } = planOverflow(status.usage, {});
+  const used = Object.values(have).some((n) => n > 0);
+  const fitting = used ? choices.find(fits) : null;
+
+  if (!own) {
+    const full = choices.find((p) => FEATURES.every((k) => limitOf(p.limits, k) > 0)) || choices[0];
+    const target = used ? fitting || biggest : full;
+    return { own, used, fitting, target, pick: target };
+  }
+  const above = choices.slice(at + 1);
+  const target = (used ? above.find(fits) : above[0]) || above[above.length - 1] || null;
+  // Content that fits stays on its plan; a full or still empty account sees the next one up.
+  const pick = used && fits(own) ? own : target || own;
+  return { own, used, fitting, target, pick };
 }
 
-// Days left now and the days a renewal adds, one bar a day.
-function DayStrip({ left, added, tone }) {
-  const { c } = useCopy();
-  const blocks = left + added > MAX_DAY_BARS;
-  return (
+function Headline({ status, advice }) {
+  const { c, lang } = useCopy();
+  const { own, target } = advice;
+  const date = fmtDate(status.expires_at, lang);
+  const name = status.plan_name || "—";
+  const left = status.days_left;
+  const keep = left > 0 ? rich(c("pl_s_keep", { n: fmtNum(left), date }), "num") : c("pl_s_keep_today", { plan: name });
+  const say = (title, sub) => (
+    <div className="lb-pl-head">
+      <h2>{title}</h2>
+      <p>{sub}</p>
+    </div>
+  );
+
+  if (status.expired) return say(c("pl_h_expired"), rich(c("pl_s_expired", { plan: name, date }), "num"));
+  if (!own) return say(c("pl_h_keep"), keep);
+  if (!target) return say(c("pl_h_max"), keep);
+
+  const names = { plan: target.name, own: own.name };
+  const perDay = Math.round(target.price / (target.duration_days || 1) - own.price / (own.duration_days || 1));
+  const price = perDay > 0 && (
     <>
-      <div className={`lb-pl-days tone-${tone} ${blocks ? "is-blocks" : ""}`} aria-hidden="true">
-        {blocks ? (
-          <>
-            {left > 0 && <i style={{ flexGrow: left }} />}
-            <i className="is-new" style={{ flexGrow: added }} />
-          </>
-        ) : (
-          Array.from({ length: left + added }, (_, i) => <i key={i} className={i < left ? "" : "is-new"} />)
-        )}
-      </div>
-      <div className="lb-pl-key">
-        {left > 0 && <span>{c("pl_key_left", { n: fmtNum(left) })}</span>}
-        <span className="is-new">{c("pl_key_added", { n: fmtNum(added) })}</span>
-      </div>
+      {" "}
+      {c("pl_s_from", names)} <span className="lb-nowrap">{rich(c("pl_s_perday", { n: fmtNum(perDay) }), "num")}</span>
     </>
   );
+  // "at least N times" only when every limit really is.
+  const ratios = ROWS.filter((k) => k !== "bonus").map((k) => limitOf(target.limits, k) / limitOf(own.limits, k));
+  const times = Math.floor(Math.min(...ratios.map((r) => (Number.isFinite(r) ? r : 0))));
+  const { have, lim, lost, over } = planOverflow(status.usage, own.limits);
+  const holds = planOverflow(status.usage, target.limits).fits;
+  const more = times > 1 ? c("pl_s_times", { ...names, n: times }) : c("pl_s_bigger", names);
+
+  const short = lost[0] || over[0];
+  if (short) {
+    const title = c(`pl_h_${lost.length ? "off" : "over"}_${short}`, { used: fmtNum(have[short]), limit: fmtNum(lim(short)), plan: own.name });
+    const all = short === "promotion" ? "pl_s_all" : "pl_s_fits";
+    const sub = !holds ? more : times > 1 ? c(`${all}_times`, { ...names, n: times }) : c(all, names);
+    return say(rich(title), <>{sub}{price}</>);
+  }
+  const gained = FEATURES.filter((k) => !limitOf(own.limits, k) && limitOf(target.limits, k));
+  const from = limitOf(own.limits, "promotion");
+  const to = limitOf(target.limits, "promotion");
+  const title = !from && to ? c("pl_h_start") : to > from ? c("pl_h_more", { n: fmtNum(to), own: fmtNum(from) }) : c("pl_h_next", names);
+  const sub = gained.length ? c("pl_s_start", { ...names, list: gained.map((k) => c(`pl_f_${k}`)).join(" · ") }) : more;
+  return say(title, <>{sub}{price}</>);
 }
 
-function PlanOption({ plan, checked, isOwn, status, onPick }) {
+// The plans side by side. The picked column is lit and runs down into the bar that pays for it.
+function Board({ choices, plan, advice, status, row, onPick, onRow }) {
   const { c } = useCopy();
-  const has = FEATURES.filter((k) => Number(plan.limits[k]) > 0);
-  const lacks = FEATURES.filter((k) => !has.includes(k));
-  const daily = Number(plan.limits.broadcastDaily) || 0;
-  const names = (keys) => keys.map((k) => c(`pl_f_${k}`)).join(" · ");
+  const { have } = planOverflow(status.usage, {});
+  const promos = limitOf(plan.limits, "promotion");
+  const slots = Math.min(SAMPLE_COUNT, Math.max(...choices.map((p) => limitOf(p.limits, "promotion"))));
+  const { own, used, fitting } = advice;
+  const rowName = (k) => c(k === "gameTime" || k === "broadcast" ? `pl_n_${k}` : `pl_f_${k}`);
+
+  const cell = (p, k) => {
+    if (k === "bonus") {
+      return (
+        <>
+          <CheckOutlined aria-hidden="true" />
+          <span className="lb-visually-hidden">{c("pl_has")}</span>
+        </>
+      );
+    }
+    const n = limitOf(p.limits, k);
+    if (!n) return <span className="lb-pl-no">{c("pl_none")}</span>;
+    const gain = own && p === plan ? n - limitOf(own.limits, k) : 0;
+    return (
+      <>
+        <b className="num">{fmtNum(n)}</b>
+        {have[k] > n ? <em className="is-short">{c("pl_short", { n: fmtNum(have[k] - n) })}</em> : gain > 0 && <em className="num">+{fmtNum(gain)}</em>}
+      </>
+    );
+  };
 
   return (
-    <label className="lb-pl-opt">
-      <input type="radio" name="renew-plan" value={plan.code} checked={checked} onChange={() => onPick(plan.code)} />
-      <span className="lb-pl-name">
-        {plan.name}
-        {isOwn && <span className="lb-tag lb-tag--live">{c("your_plan")}</span>}
-      </span>
-      <span className="lb-pl-price">
-        <b className="num">{plan.price > 0 ? fmtBaht(plan.price) : c("free")}</b> {c("per_days", { n: plan.duration_days })}
-      </span>
-      {has.length > 0 && (
-        <ul className="lb-pl-has">
-          {has.map((k) => (
-            <li key={k}>
-              <CheckOutlined aria-hidden="true" />
-              <span>
-                {c(`pl_f_${k}`)} <b className="num">{fmtNum(plan.limits[k])}</b>
-                {k === "gameTime" && ` ${c("pl_per_provider")}`}
-                {k === "broadcast" && daily > 0 && ` ${c("pl_daily", { n: daily })}`}
-              </span>
-            </li>
+    <div className={`lb-pl-grid${choices.length > 3 ? " is-many" : ""}`} style={{ "--plans": choices.length }} role="radiogroup" aria-label={c("pl_pick")}>
+      <div className="lb-pl-corner">
+        {slots > 0 && (
+          <>
+            <p>{rich(c(promos ? "pl_sample_n" : "pl_sample_0", { plan: plan.name, n: fmtNum(promos) }))}</p>
+            <ul aria-hidden="true">
+              {Array.from({ length: slots }, (_, i) => (
+                <li key={i} className={i < promos ? "" : "is-off"}>
+                  <SampleArt index={i} thumb />
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+      {choices.map((p) => (
+        <label key={p.code} className={`lb-pl-plan${p === plan ? " is-pick" : ""}`}>
+          <input type="radio" name="renew-plan" value={p.code} checked={p === plan} onChange={() => onPick(p.code)} />
+          <span className="lb-pl-name">
+            <i aria-hidden="true" />
+            <span>{p.name}</span>
+          </span>
+          <span className="lb-pl-price num">{p.price > 0 ? fmtBaht(p.price) : c("free")}</span>
+          <span className="lb-pl-per">{c("pl_days", { n: fmtNum(p.duration_days) })}</span>
+          {p === own ? <span className="lb-pl-tag">{c("your_plan")}</span> : used && p === fitting && <span className="lb-pl-tag">{c("pl_fits")}</span>}
+        </label>
+      ))}
+      {ROWS.map((k) => (
+        <React.Fragment key={k}>
+          <button type="button" className={`lb-pl-what${k === row ? " is-row" : ""}`} aria-pressed={k === row} onClick={() => onRow(k)}>
+            <span>
+              <strong>{rowName(k)}</strong>
+              <span>{c(`pl_d_${k}`)}</span>
+            </span>
+            <MobileOutlined aria-hidden="true" />
+          </button>
+          {choices.map((p) => (
+            // The radio above is the control; a click anywhere in its column is a shortcut to it.
+            <div key={p.code} className={`lb-pl-cell${p === plan ? " is-pick" : ""}${k === row ? " is-row" : ""}`} onClick={() => onPick(p.code)}>
+              <span className="lb-visually-hidden">{p.name}: </span>
+              {cell(p, k)}
+            </div>
           ))}
-        </ul>
-      )}
-      {lacks.length > 0 && <span className="lb-pl-lacks">{c("pl_lacks", { list: names(lacks) })}</span>}
-      {checked && !isOwn && (
-        <PlanOverflow usage={status.usage} limits={plan.limits} planName={plan.name}>
-          {!status.expired && <span>{c("pl_warn_now")}</span>}
-        </PlanOverflow>
-      )}
-    </label>
+        </React.Fragment>
+      ))}
+    </div>
   );
 }
 
@@ -143,134 +222,90 @@ function History({ status }) {
   );
 }
 
-// One question: how do I renew? Where the account stands, then choose, transfer, tell the operator.
+// One question: which plan, and how do I get it? Pick a column, see it in LINE, message the operator.
 export default function PlanPage() {
   const { status } = useOwnerStatus();
   const { c, lang } = useCopy();
   const [picked, setPicked] = useState(null);
-  const [sent, setSent] = useState("idle");
+  const [row, setRow] = useState("promotion");
+  const [moving, setMoving] = useState(false);
+  const phone = useRef(null);
 
   const settings = status.settings || {};
-  const own = (p) => p.code === status.plan_code;
-  // A trial can't be bought again. The customer's own plan leads the list.
-  const choices = (status.plans || []).filter((p) => !p.is_trial).sort((a, b) => own(b) - own(a));
-  const plan = choices.find((p) => p.code === picked) || suggestPlan(choices, status);
   const expired = status.expired;
+  // A trial can't be bought again.
+  const choices = (status.plans || []).filter((p) => !p.is_trial).sort((a, b) => a.price - b.price);
+  const advice = choices.length ? advise(choices, status) : null;
+  const plan = choices.find((p) => p.code === picked) || advice?.pick;
+  const own = advice?.own;
   const left = expired ? 0 : Math.max(0, status.days_left);
-  const tone = clockTone(status.days_left, expired);
   // Same rule as the server: from the current expiry while active, from today once expired.
   const until = plan && dayjs(expired || !status.expires_at ? undefined : status.expires_at).add(plan.duration_days, "day");
 
-  const name = status.owner?.name || "";
-  const message = plan
-    ? c(own(plan) ? "pl_msg_renew" : "pl_msg_change", { name, plan: plan.name, days: plan.duration_days, price: fmtNum(plan.price) })
-    : c("pl_msg_plain", { name });
-  const lineId = String(settings.contact_line_id || "").trim();
-  const lineLink = lineUrl(lineId);
-  const pay = String(settings.renewal_instructions || "").trim();
-  const step = (n) => <span className="num">{n}</span>;
-  const first = choices.length ? 1 : 0;
+  const act = !plan || plan === own ? "renew" : expired || !own ? "start" : plan.price > own.price ? "upgrade" : "change";
+  const extra = expired ? c("pl_x_expired") : left > 0 ? c(act === "renew" ? "pl_x_renew" : "pl_x_change", { n: fmtNum(left), plan: plan?.name }) : "";
+  const lineLink = lineUrl(settings.contact_line_id);
+  const pay = String(settings.renewal_instructions || "").trim() || c("renew_steps_default");
 
-  const tell = async () => {
-    setSent((await copyText(message, { now: true })) ? "done" : "failed");
-    setTimeout(() => setSent("idle"), 2400);
+  const pick = (code) => {
+    setMoving(true);
+    setPicked(code);
+  };
+  const show = (next) => {
+    setMoving(true);
+    setRow(next);
+    // One column wide, the phone is below the board: bring it into view.
+    if (window.matchMedia("(max-width: 1180px)").matches) {
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      phone.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" });
+    }
   };
 
   return (
     <div className="lb-pl">
-      <section className="lb-panel lb-pl-now" aria-label={c("pl_status")}>
-        <div>
-          {expired ? (
-            <div className="lb-pl-left is-word tone-red">{c("ov_expired")}</div>
-          ) : left === 0 ? (
-            <div className="lb-pl-left is-word tone-amber">{c("pl_last_day")}</div>
-          ) : (
-            <div className={`lb-pl-left tone-${tone}`}>
-              {c("pl_left_before")} <b className="num">{fmtNum(left)}</b> {c("pl_left_after")}
-            </div>
-          )}
-          <p className="lb-pl-sub">
-            {c("plan_label")} <b>{status.plan_name || "—"}</b> {c(expired ? "pl_ended_on" : "pl_works_until")}{" "}
-            <b className="num">{fmtDate(status.expires_at, lang)}</b>
-          </p>
-          {expired && <p className="lb-pl-note">{c("pl_expired_effect")}</p>}
-        </div>
+      <section className={`lb-pl-stage${plan ? "" : " is-bare"}`} aria-label={c("plan_title")}>
         {plan && (
-          <div>
-            <p className="lb-pl-next" aria-live="polite">
-              {c(own(plan) ? "pl_next_renew" : "pl_next_change")} <b>{plan.name}</b> {c("pl_next_until")}{" "}
-              <b className="num">{fmtDate(until, lang)}</b>
-            </p>
-            <DayStrip left={left} added={plan.duration_days} tone={tone} />
-            <p className="lb-pl-note">{c(expired ? "pl_rule_expired" : "pl_rule_active")}</p>
-          </div>
-        )}
-      </section>
-
-      <div className="lb-pl-do">
-        {plan && (
-          <section className="lb-panel lb-pl-pick">
-            <h2 className="lb-pl-step" id="pl-pick">
-              {step(1)}
-              {c("pl_step_plan")}
-            </h2>
-            <div role="radiogroup" aria-labelledby="pl-pick">
-              {choices.map((p) => (
-                <PlanOption key={p.code} plan={p} checked={p.code === plan.code} isOwn={own(p)} status={status} onPick={setPicked} />
-              ))}
+          <>
+            <div className="lb-pl-board">
+              <Headline status={status} advice={advice} />
+              <Board choices={choices} plan={plan} advice={advice} status={status} row={row} onPick={pick} onRow={show} />
             </div>
-          </section>
-        )}
-
-        <div className="lb-panel lb-pl-pay">
-          <section>
-            <h2 className="lb-pl-step">
-              {step(first + 1)}
-              {c("pl_step_pay")}
-            </h2>
-            {plan && plan.price > 0 && (
-              <div className="lb-pl-amount">
-                <span>{c("pl_amount")}</span>
-                <b className="num">{fmtBaht(plan.price)}</b>
+            <div className="lb-pl-phone" ref={phone}>
+              <PlanPhone owner={status.owner} row={row} limit={limitOf(plan.limits, row)} promos={limitOf(plan.limits, "promotion")} planName={plan.name} moving={moving} />
+            </div>
+            {!planOverflow(status.usage, plan.limits).fits && (
+              <div className="lb-pl-over">
+                <ExclamationCircleOutlined aria-hidden="true" />
+                <PlanOverflow usage={status.usage} limits={plan.limits} planName={plan.name} />
               </div>
             )}
-            <div className="lb-pl-to">
-              <div>
-                <span>{c("renewal_instructions")}</span>
-                <p className={pay ? "" : "is-empty"}>{pay || c("renew_steps_default")}</p>
-              </div>
-              {pay && <CopyButton text={pay} />}
-            </div>
-          </section>
-          <section>
-            <h2 className="lb-pl-step">
-              {step(first + 2)}
-              {c("pl_step_tell")}
-            </h2>
-            <p className="lb-pl-msg">{message}</p>
-            <Button
-              type="primary"
-              size="large"
-              block
-              icon={sent === "done" ? <CheckOutlined /> : <MessageOutlined />}
-              onClick={tell}
-              {...(lineLink ? { href: lineLink, target: "_blank", rel: "noreferrer" } : {})}
-            >
-              <span aria-live="polite">
-                {c(sent === "done" ? "pl_tell_done" : sent === "failed" ? "copy_failed" : lineLink ? "pl_tell" : "pl_tell_copy")}
-              </span>
-            </Button>
-            <p className="lb-pl-note">
-              {lineId && !/^https?:|^(lin\.ee|line\.me)\//i.test(lineId) && (
-                <>
-                  {c("contact_line")} <b>{lineId}</b> ·{" "}
-                </>
-              )}
-              {c("pl_after_pay")}
-            </p>
-          </section>
+          </>
+        )}
+        <div className="lb-pl-pay">
+          <div className="lb-pl-deal" aria-live="polite">
+            {plan ? (
+              <>
+                <h3>{c(`pl_do_${act}`, { plan: plan.name })}</h3>
+                <p>
+                  {rich(c("pl_until", { date: fmtDate(until, lang) }), "num")} {extra && <span>{extra}</span>}
+                </p>
+              </>
+            ) : (
+              <h3>{c("how_to_renew")}</h3>
+            )}
+          </div>
+          <div className="lb-pl-sum">
+            {plan && <b className="num">{plan.price > 0 ? fmtBaht(plan.price) : c("free")}</b>}
+            <p>{pay}</p>
+          </div>
+          {lineLink && (
+            <a className="lb-pl-go" href={lineLink} target="_blank" rel="noreferrer">
+              <MessageOutlined aria-hidden="true" />
+              {c(`pl_go_${act}`)}
+            </a>
+          )}
         </div>
-      </div>
+      </section>
 
       <History status={status} />
     </div>

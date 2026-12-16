@@ -75,11 +75,12 @@ export function GameCard({ g, L }) {
   );
 }
 
-function PromoCard({ p, owner, L }) {
+// `art` replaces the picture where there is none of the customer's own to show (the plan page).
+export function PromoCard({ p, art, owner, L }) {
   return (
     <div className="lb-ph-card" style={{ background: owner.theme_color || "#4d0000" }}>
       <div style={{ position: "relative" }}>
-        <img src={imgUrl(p.img_promotion)} onError={onImgError} alt="" className="is-square" />
+        {art || <img src={imgUrl(p.img_promotion)} onError={onImgError} alt="" className="is-square" />}
         <span className="lb-ph-hot">HOT</span>
       </div>
       <div className="lb-ph-promo-foot">

@@ -1,0 +1,702 @@
+/* Plan page (/login/plan): one navy board. The phone itself comes from ../Broadcast/broadcast.css (.lb-ph-*). */
+.lb-pl {
+  --pad: 28px;
+  --col: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1184px;
+}
+.lb-pl h2,
+.lb-pl h3,
+.lb-pl p {
+  margin: 0;
+}
+.lb-pl em,
+.lb-pl i {
+  font-style: normal;
+}
+.lb-nowrap {
+  white-space: nowrap;
+}
+.lb-pl-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 348px;
+  border-radius: var(--r-lg);
+  background: var(--ink-900);
+  color: #fff;
+}
+.lb-pl-board {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 26px 0 0 var(--pad);
+}
+.lb-pl-head {
+  min-height: 88px;
+  padding-right: 12px;
+}
+.lb-pl-head h2 {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.lb-pl-head h2 b {
+  font-weight: 600;
+  color: var(--amber);
+}
+.lb-pl-head p {
+  margin-top: 4px;
+  font-size: 15px;
+  color: var(--rail-text);
+  text-wrap: pretty;
+}
+.lb-pl-head p b {
+  font-weight: 600;
+  color: #fff;
+}
+
+/* ───────── The plans, side by side ───────── */
+.lb-pl-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(var(--plans), var(--col));
+  grid-template-rows: auto repeat(6, minmax(57px, auto));
+  margin-top: 18px;
+}
+/* Sample promotions: one square for each card the biggest plan sends; the ones this plan leaves out go dark. */
+.lb-pl-corner {
+  align-self: end;
+  min-width: 0;
+  padding: 0 22px 14px 0;
+}
+.lb-pl-corner p {
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--rail-text);
+}
+.lb-pl-corner p b {
+  font-weight: 600;
+  color: #fff;
+}
+.lb-pl-corner ul {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 46px));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lb-pl-corner li {
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--ink-700);
+}
+.lb-pl-corner svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lb-pl-corner .is-off svg {
+  opacity: 0.2;
+  filter: grayscale(1);
+}
+.lb-pl-plan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 134px;
+  padding: 14px 10px 12px 18px;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  cursor: pointer;
+}
+.lb-pl-plan input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.lb-pl-plan:has(input:focus-visible) {
+  outline: 2px solid var(--live);
+  outline-offset: -3px;
+}
+.lb-pl-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.lb-pl-name span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lb-pl-name i {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--rail-muted);
+  border-radius: 50%;
+}
+.lb-pl-price {
+  margin-top: 4px;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.lb-pl-per {
+  font-size: 13px;
+  color: var(--rail-muted);
+}
+.lb-pl-tag {
+  align-self: flex-start;
+  margin-top: 7px;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--ink-700);
+  color: var(--rail-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.lb-pl-what {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 0 -12px;
+  padding: 8px 14px 8px 12px;
+  border: 0;
+  border-top: 1px solid var(--ink-700);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lb-pl-what strong,
+.lb-pl-what span span {
+  display: block;
+}
+.lb-pl-what strong {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.lb-pl-what span span {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--rail-text);
+}
+.lb-pl-what .anticon {
+  margin-left: auto;
+  font-size: 18px;
+  color: var(--rail-muted);
+}
+.lb-pl-cell {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 0 10px 0 18px;
+  border-top: 1px solid var(--ink-700);
+  cursor: pointer;
+}
+.lb-pl-cell b {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: proportional-nums;
+}
+.lb-pl-cell .anticon {
+  font-size: 16px;
+  color: var(--live);
+}
+.lb-pl-cell em {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--live-ink);
+}
+.lb-pl-cell em.is-short {
+  font-size: 12px;
+  color: var(--amber);
+}
+.lb-pl-no {
+  font-size: 13px;
+  color: var(--rail-muted);
+}
+.lb-pl-grid .is-row {
+  background: var(--ink-700);
+}
+.lb-pl-what.is-row .anticon {
+  color: var(--live);
+}
+@media (hover: hover) {
+  .lb-pl-what:not(.is-row):hover,
+  .lb-pl-plan:not(.is-pick):hover {
+    background: var(--ink-800);
+  }
+}
+/* The lit column */
+.lb-pl-grid .is-pick {
+  background: #fff;
+  color: var(--ink-900);
+}
+.lb-pl-cell.is-pick {
+  border-top-color: var(--line-soft);
+}
+.lb-pl-grid .is-pick.is-row {
+  background: var(--live-tint);
+}
+.is-pick .lb-pl-name i {
+  border: 5px solid var(--ink-900);
+}
+.is-pick .lb-pl-per,
+.is-pick .lb-pl-no {
+  color: var(--ink-400);
+}
+.is-pick .lb-pl-tag {
+  background: var(--live-tint);
+  color: var(--live-ink);
+}
+.lb-pl-cell.is-pick .anticon {
+  color: var(--live-ink);
+}
+.lb-pl-cell.is-pick em.is-short {
+  color: var(--amber-ink);
+}
+
+/* ───────── The member's phone, standing on the pay bar ───────── */
+.lb-pl-phone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 26px 24px 0;
+  --card: 204px;
+}
+.lb-pl-cap {
+  width: 300px;
+  min-height: 44px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--rail-text);
+}
+.lb-pl-cap b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+}
+.lb-pl-phone .lb-ph-frame {
+  flex: 1 1 460px;
+  width: 300px;
+  height: auto;
+  min-height: 460px;
+  max-height: 560px;
+  margin-top: auto;
+  padding: 9px 9px 0;
+  border: 0;
+  border-radius: 38px 38px 0 0;
+  background: var(--ink-600);
+}
+.lb-pl-phone .lb-ph-screen {
+  position: relative;
+  border-radius: 30px 30px 0 0;
+  color: var(--ink-900);
+}
+.lb-pl-phone .lb-ph-bar-top {
+  background: #fff;
+  color: var(--ink-900);
+}
+.lb-pl-phone .lb-ph-chat {
+  /* Out of the flow: a tall scene is cut by the phone and never stretches the board. */
+  position: absolute;
+  inset: 54px 0 0;
+  gap: 12px;
+  padding: 14px 0 0 12px;
+}
+.lb-pl-phone .lb-ph-chat > * {
+  flex: none;
+}
+.lb-pl-phone .lb-ph-day {
+  margin-right: 12px;
+  background: rgba(14, 26, 43, 0.62);
+  font-size: 12px;
+}
+.lb-pl-phone .lb-ph-bub {
+  margin-right: 12px;
+}
+.lb-pl-phone .lb-ph-carousel {
+  padding: 0 12px 0 0;
+  scrollbar-width: none;
+}
+.lb-pl-phone .lb-ph-carousel::-webkit-scrollbar {
+  display: none;
+}
+.lb-pl-phone .lb-ph-card {
+  flex-basis: var(--card);
+  width: var(--card);
+  font-size: calc(var(--card) / 20);
+}
+.lb-pl-phone .lb-ph-card svg {
+  display: block;
+  width: 100%;
+}
+.lb-pl-phone .lb-gp-menu {
+  flex-basis: var(--card);
+}
+.lb-pl-letter {
+  display: grid;
+  place-items: center;
+  background: var(--ink-600);
+  color: #fff;
+  font: 600 14px/1 var(--font-num);
+}
+.lb-pl-phone .lb-ph-bar-top .lb-pl-letter {
+  font-size: 14px;
+}
+.lb-pl-me {
+  align-self: flex-end;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: 250px;
+  margin-right: 12px;
+}
+.lb-pl-me p {
+  min-width: 0;
+  padding: 7px 13px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--live-tint);
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lb-ph-chat.is-new > * {
+    animation: lb-pl-in 380ms var(--ease-out) both;
+  }
+  .lb-ph-chat.is-new > :nth-child(2) {
+    animation-delay: 140ms;
+  }
+  .lb-ph-chat.is-new > :nth-child(3) {
+    animation-delay: 280ms;
+  }
+  .lb-ph-chat.is-new > :nth-child(4) {
+    animation-delay: 420ms;
+  }
+}
+@keyframes lb-pl-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* ───────── What the pick leaves unused, then what it costs and the one button ───────── */
+.lb-pl-over {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 10px;
+  padding: 11px var(--pad);
+  background: var(--amber-tint);
+  color: var(--amber-ink);
+}
+.lb-pl-over .anticon {
+  flex: none;
+  margin-top: 3px;
+  font-size: 16px;
+}
+.lb-pl-over .lb-pl-warn {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  font-size: 14px;
+}
+.lb-pl-pay {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px 36px;
+  padding: 20px 24px 20px var(--pad);
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  background: var(--surface);
+  color: var(--ink-900);
+}
+.lb-pl-stage.is-bare .lb-pl-pay {
+  border-top: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+.lb-pl-deal h3 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.lb-pl-deal p {
+  color: var(--ink-500);
+}
+.lb-pl-deal p b {
+  font-weight: 600;
+  color: var(--ink-900);
+}
+.lb-pl-sum {
+  max-width: 360px;
+  text-align: right;
+}
+.lb-pl-sum b {
+  display: block;
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.lb-pl-sum p {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--ink-500);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.lb-app a.lb-pl-go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 300px;
+  min-height: 52px;
+  padding: 0 24px;
+  border-radius: var(--r-lg);
+  background: var(--ink-900);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.lb-app a.lb-pl-go:hover {
+  background: var(--ink-600);
+}
+.lb-app a.lb-pl-go:active {
+  transform: translateY(1px);
+}
+.lb-pl-go .anticon {
+  font-size: 20px;
+}
+
+/* Four plans or more: narrower columns, so the feature names keep their room. */
+.lb-pl-grid.is-many {
+  --col: 118px;
+}
+.is-many .lb-pl-name {
+  font-size: 15px;
+}
+.is-many .lb-pl-price {
+  font-size: 22px;
+}
+.is-many .lb-pl-plan,
+.is-many .lb-pl-cell {
+  padding-left: 12px;
+  padding-right: 6px;
+}
+
+@media (max-width: 1360px) {
+  .lb-pl {
+    --col: 126px;
+  }
+  .lb-pl-stage {
+    grid-template-columns: minmax(0, 1fr) 316px;
+  }
+  .lb-pl-phone {
+    --card: 192px;
+    padding: 26px 16px 0 8px;
+  }
+  .lb-pl-cap,
+  .lb-pl-phone .lb-ph-frame {
+    width: 284px;
+  }
+  .lb-pl-plan,
+  .lb-pl-cell {
+    padding-left: 14px;
+  }
+  .lb-app a.lb-pl-go {
+    min-width: 260px;
+  }
+}
+/* One column: board, pay bar, phone. Flex, so the pay bar can stick within the whole board on a phone. */
+@media (max-width: 1180px) {
+  .lb-pl {
+    --col: 140px;
+  }
+  .lb-pl-stage {
+    display: flex;
+    flex-direction: column;
+  }
+  .lb-pl-board {
+    padding-right: var(--pad);
+  }
+  .lb-pl-pay {
+    border-radius: 0;
+  }
+  .lb-pl-phone {
+    --card: 224px;
+    order: 1;
+    padding: 24px var(--pad) 0;
+  }
+  .lb-pl-cap {
+    width: 100%;
+    max-width: 420px;
+    min-height: 0;
+    text-align: center;
+  }
+  .lb-pl-phone .lb-ph-frame {
+    flex: none;
+    width: 340px;
+    max-width: 100%;
+    height: 460px;
+  }
+}
+@media (max-width: 900px) {
+  .lb-pl-pay {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px 20px;
+  }
+  .lb-app a.lb-pl-go {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .lb-pl {
+    --pad: 16px;
+  }
+  .lb-pl-board {
+    padding-top: 20px;
+  }
+  .lb-pl-head {
+    min-height: 0;
+    padding: 0;
+  }
+  .lb-pl-head h2 {
+    font-size: 23px;
+  }
+  .lb-pl-grid {
+    grid-template-columns: repeat(var(--plans), minmax(0, 1fr));
+    grid-template-rows: none;
+    margin-top: 16px;
+  }
+  .lb-pl-corner {
+    grid-column: 1 / -1;
+    padding: 0 0 14px;
+  }
+  .lb-pl-corner ul {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .lb-pl-plan {
+    min-height: 0;
+    padding: 12px 6px 10px 12px;
+  }
+  .lb-pl-name {
+    gap: 6px;
+    font-size: 15px;
+  }
+  .lb-pl-name i {
+    width: 16px;
+    height: 16px;
+  }
+  .lb-pl-price {
+    font-size: 20px;
+  }
+  .lb-pl-per {
+    font-size: 12px;
+  }
+  .lb-pl-tag {
+    padding: 1px 7px;
+  }
+  .is-many .lb-pl-plan,
+  .is-many .lb-pl-cell {
+    padding-left: 8px;
+    padding-right: 4px;
+  }
+  .is-many .lb-pl-name {
+    font-size: 13px;
+  }
+  .is-many .lb-pl-name i {
+    display: none;
+  }
+  .is-many .lb-pl-price {
+    font-size: 16px;
+  }
+  .is-many .lb-pl-tag {
+    padding: 1px 6px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .is-many .lb-pl-cell b {
+    font-size: 18px;
+  }
+  /* Each feature's name takes a line of its own above its numbers. */
+  .lb-pl-what {
+    grid-column: 1 / -1;
+    margin: 0 calc(var(--pad) * -1);
+    padding: 9px var(--pad);
+  }
+  .lb-pl-grid .lb-pl-what.is-row {
+    background: none;
+  }
+  .lb-pl-cell {
+    min-height: 42px;
+    padding: 0 6px 0 12px;
+    border-top: 0;
+  }
+  .lb-pl-cell b {
+    font-size: 22px;
+  }
+  .lb-pl-over .lb-pl-warn {
+    font-size: 13px;
+  }
+  .lb-pl-pay {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    gap: 2px 12px;
+    padding: 13px 16px 14px;
+    box-shadow: 0 -6px 18px rgba(14, 26, 43, 0.12);
+  }
+  .lb-pl-deal h3 {
+    font-size: 15px;
+  }
+  .lb-pl-deal p {
+    font-size: 13px;
+  }
+  .lb-pl-deal p span {
+    display: none;
+  }
+  /* The sum's two lines part: the price beside the plan, the way to pay under both. */
+  .lb-pl-sum {
+    display: contents;
+  }
+  .lb-pl-sum b {
+    font-size: 26px;
+  }
+  .lb-pl-sum p {
+    grid-column: 1 / -1;
+    margin: 0;
+    text-align: left;
+  }
+  .lb-app a.lb-pl-go {
+    min-width: 0;
+    margin-top: 8px;
+  }
+}

@@ -26,9 +26,9 @@ import { TOKEN_KEY_OWNER } from "../../../config/token_key";
 import { actingAs, leaveActAs } from "../../../config/owner/actAs";
 import { OwnerStatusContext, useOwnerStatusLoader } from "./useOwnerStatus";
 import Overview from "./Overview";
-import PlanPage from "./PlanPage";
 import LockedFeature from "./LockedFeature";
 
+const PlanPage = lazy(() => import("./PlanPage"));
 const HomeOwner = lazy(() => import("../Home/HomeOwner"));
 const Game = lazy(() => import("../Game/Game"));
 const GameDetail = lazy(() => import("../Game/Game_Detail"));
@@ -125,11 +125,11 @@ export default function OwnerApp() {
     );
   }
 
-  // A full limit blocks adding more; say which one, once, under the bar.
+  // A full limit blocks adding more; say which one, once, under the bar. The plan page says it itself.
   const full = (status.usage || []).find((u) => u.limit > 0 && u.used >= u.limit);
-  if (!status.expired && full) {
+  if (!status.expired && full && !onPlan) {
     notice = (
-      <Notice tone="amber" action={!onPlan && <Link to="/login/plan">{c("see_plan")}</Link>}>
+      <Notice tone="amber" action={<Link to="/login/plan">{c("see_plan")}</Link>}>
         {c("limit_full_notice", { feature: c(`lim_${full.key === "gameTime" ? "game_time" : full.key}`), used: full.used, limit: full.limit })}
       </Notice>
     );
@@ -188,8 +188,8 @@ export default function OwnerApp() {
       >
         <Routes>
           <Route path="/" element={<Overview />} />
-          <Route path="/plan" element={<PlanPage />} />
-          <Route path="/pricing" element={<PlanPage />} />
+          <Route path="/plan" element={<Bare><PlanPage /></Bare>} />
+          <Route path="/pricing" element={<Bare><PlanPage /></Bare>} />
           <Route path="/setting" element={<Legacy><HomeOwner /></Legacy>} />
           <Route path="/game_setting" element={<Bare><Game /></Bare>} />
           <Route path="/game_setting/:providerSettingId" element={<Bare><GameDetail /></Bare>} />

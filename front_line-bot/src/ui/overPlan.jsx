@@ -26,14 +26,8 @@ export function OverPlanNote({ children }) {
 
 const ORDER = ["promotion", "keyword", "gameTime", "broadcast", "daily"];
 
-/**
- * What a move to another plan does to what the customer already has. Shown before the change, on the
- * customer's plan page and in the operator's renewal drawer. Renders nothing when everything fits.
- *   usage   rows of { key, used } from the server (the broadcast row also has `daily`)
- *   limits  { promotion, keyword, gameTime, broadcast, broadcastDaily }
- */
-export function PlanOverflow({ usage, limits, planName, children }) {
-  const { c } = useCopy();
+/** What of a customer's content a plan would leave unused: `lost` = feature off, `over` = past the limit. */
+export const planOverflow = (usage, limits) => {
   const have = {};
   for (const u of usage || []) {
     have[u.key] = Number(u.used) || 0;
@@ -43,7 +37,19 @@ export function PlanOverflow({ usage, limits, planName, children }) {
   const lim = (k) => Number(max[k]) || 0;
   const lost = ORDER.filter((k) => k !== "daily" && have[k] > 0 && lim(k) <= 0);
   const over = ORDER.filter((k) => have[k] > lim(k) && (k === "daily" ? lim("broadcast") > 0 : lim(k) > 0));
-  if (!lost.length && !over.length) return null;
+  return { have, lim, lost, over, fits: !lost.length && !over.length };
+};
+
+/**
+ * What a move to another plan does to what the customer already has. Shown before the change, on the
+ * customer's plan page and in the operator's renewal drawer. Renders nothing when everything fits.
+ *   usage   rows of { key, used } from the server (the broadcast row also has `daily`)
+ *   limits  { promotion, keyword, gameTime, broadcast, broadcastDaily }
+ */
+export function PlanOverflow({ usage, limits, planName, children }) {
+  const { c } = useCopy();
+  const { have, lim, lost, over, fits } = planOverflow(usage, limits);
+  if (fits) return null;
   return (
     <span className="lb-pl-warn">
       {over.map((k) => (
