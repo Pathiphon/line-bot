@@ -455,10 +455,10 @@ exports.getSummary = async (req, res) => {
     }
 };
 
-// Why a waiting broadcast of this customer would not go out as things stand (the reasons of
-// broadcastQuota.blocked, or PLAN_CONTENT), or null. The list marks it before its time comes.
+// Why a waiting broadcast of this customer would not go out when its time comes (the reasons of
+// broadcastQuota.blocked, or PLAN_CONTENT), or null. The list marks it before then.
 const blockedTest = async (req) => {
-    const [byPlan, overPlan] = await Promise.all([broadcastQuota.blocked([req.id]), broadcastQuota.contentCheck(req.id, req.subscriptionStatus)]);
+    const [byPlan, overPlan] = await Promise.all([broadcastQuota.blocked([req.id], { ahead: true }), broadcastQuota.contentCheck(req.id, req.subscriptionStatus)]);
     return (b) => (b.status !== 1 ? null : byPlan.get(b.id) || overPlan(b.broadcast_items?.[0]) || null);
 };
 
