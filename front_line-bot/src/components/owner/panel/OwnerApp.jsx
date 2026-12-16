@@ -54,7 +54,7 @@ const Legacy = ({ children }) => (
   </div>
 );
 
-// Screens built from panels of their own (the broadcast list and composer) sit straight on the page ground.
+// Screens built from panels of their own (providers, the broadcast list and composer) sit straight on the page ground.
 const Bare = ({ children }) => <Suspense fallback={<PageLoading />}>{children}</Suspense>;
 
 export default function OwnerApp() {
@@ -192,8 +192,8 @@ export default function OwnerApp() {
           <Route path="/plan" element={<PlanPage />} />
           <Route path="/pricing" element={<PlanPage />} />
           <Route path="/setting" element={<Legacy><HomeOwner /></Legacy>} />
-          <Route path="/game_setting" element={<Legacy><Game /></Legacy>} />
-          <Route path="/game_setting/:providerSettingId" element={<Legacy><GameDetail /></Legacy>} />
+          <Route path="/game_setting" element={<Bare><Game /></Bare>} />
+          <Route path="/game_setting/:providerSettingId" element={<Bare><GameDetail /></Bare>} />
           <Route path="/promotion" element={gate("promotion", <Promotion />)} />
           <Route path="/keyword" element={gate("keyword", <Keyword />)} />
           <Route path="/broadcast" element={gate("broadcast", <Broadcast />, Bare)} />

@@ -1,870 +1,397 @@
-import React, { useContext, useMemo, useState, useEffect } from "react";
-import {
-  HolderOutlined,
-  ArrowRightOutlined,
-  RightOutlined,
-  EditOutlined,
-  UpOutlined,
-  DownOutlined,
-} from "@ant-design/icons";
-import { DndContext } from "@dnd-kit/core";
-import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
-
-import {
-  arrayMove,
-  SortableContext,
-  useSortable,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { Button, Switch, Input } from "antd";
-import Table from "../../../ui/SkTable";
-import API_URL from "../../../config/api";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import Swal from "sweetalert2";
-import OpenNotification from "../../../Toast/OpenNotification";
-import config from "../../../config/configapi";
-import imageEmpty from "../../../image/emptyimg.png";
-import { LazyLoadImage } from "react-lazy-load-image-component";
-import { useTranslation } from "react-i18next";
+import { Button, Checkbox, Drawer, Input, Switch } from "antd";
+import { MobileOutlined, RightOutlined, SearchOutlined } from "@ant-design/icons";
 import apiauth from "../../../config/owner/apiauth";
-import { TOKEN_KEY_OWNER } from "../../../config/token_key";
-import PageToolbar, { readOnly } from "../../../ui/PageToolbar";
+import OpenNotification from "../../../Toast/OpenNotification";
+import { getLimit, hasFeature } from "../../../config/owner/subscriptionLimits";
+import { useCopy } from "../../../ui/copy";
+import { fmtNum } from "../../../ui/format";
+import { readOnly } from "../../../ui/PageToolbar";
+import { PageSkeleton } from "../../../ui/Skeleton";
+import { imgUrl, onImgError } from "../Broadcast/GameSetDrawer";
+import { moveTo, nameOf, NUMS, rangeBody, rangeOf, rangeProblem, setAt, spans, toSet, usable, useNow } from "./gameLib";
+import { ChatHint, ChatMenu, ChatPhone, PER_PAGE, RangeFields, SortList, SortRow } from "./parts";
 
-const RowContext = React.createContext({});
+// /login/game_setting: the providers in the BONUSTIME menu. Order, open/close (one or many), number
+// ranges for many at once; a row opens the provider's own page.
 
-const ProviderImage = React.memo(({ src, fallback, alt }) => {
-  return (
-    <LazyLoadImage
-      className="h-20 md:h-28 lg:h-16 object-contain m-0 rounded-md"
-      alt={alt || ""}
-      src={src || fallback}
-      onError={({ currentTarget }) => {
-        currentTarget.onerror = null; // ป้องกัน loop
-        currentTarget.src = fallback;
-      }}
-    />
-  );
-});
+// Coming back from a provider's page returns to the same place in the list.
+let kept = { q: "", f: "all", y: 0 };
 
-const Row = (props) => {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    setActivatorNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
-    id: props["data-row-key"],
-  });
-  const style = {
-    ...props.style,
-    transform: CSS.Translate.toString(transform),
-    transition,
-    ...(isDragging
-      ? {
-          position: "relative",
-          // zIndex: 9999,
-        }
-      : {}),
+const BLANK = { w: ["", ""], s: ["", ""], m: ["", ""] };
+
+function BulkDrawer({ open, count, saving, onClose, onSave }) {
+  const { c } = useCopy();
+  const [draft, setDraft] = useState(BLANK);
+  const [errors, setErrors] = useState({});
+  const [need, setNeed] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    setDraft(BLANK);
+    setErrors({});
+    setNeed(false);
+  }, [open]);
+
+  const check = (d) => Object.fromEntries(NUMS.map(({ key, max }) => [key, rangeProblem(d[key], max, true)]));
+  const save = () => {
+    const bad = check(draft);
+    setErrors(bad);
+    if (Object.values(bad).some(Boolean)) return;
+    const filled = NUMS.map((n) => n.key).filter((k) => draft[k][0] !== "");
+    if (!filled.length) return setNeed(true);
+    return onSave(rangeBody(draft, filled));
   };
-  const contextValue = useMemo(
-    () => ({
-      setActivatorNodeRef,
-      listeners,
-    }),
-    [setActivatorNodeRef, listeners],
-  );
   return (
-    <RowContext.Provider value={contextValue}>
-      <tr {...props} ref={setNodeRef} style={style} {...attributes} />
-    </RowContext.Provider>
-  );
-};
-
-const DragHandle = () => {
-  const { setActivatorNodeRef, listeners } = useContext(RowContext);
-  return (
-    <Button
-      type="text"
-      size="small"
-      icon={<HolderOutlined />}
-      style={{
-        cursor: "move",
-      }}
-      ref={setActivatorNodeRef}
-      {...listeners}
-    />
-  );
-};
-
-// min → max in neutral ink with a muted arrow (Kanit tabular numerals).
-function RangeCell({ from, to }) {
-  return (
-    <span
-      className="num"
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 6,
-        whiteSpace: "nowrap",
-        fontWeight: 500,
-        color: "var(--ink-900)",
-      }}
+    <Drawer
+      open={open}
+      onClose={onClose}
+      width="min(480px, 100vw)"
+      destroyOnClose
+      className="lb-gp-drawer"
+      title={c("gp_bulk_title", { n: count })}
+      footer={
+        <div className="lb-gp-foot">
+          {need && <p role="alert">{c("gp_bulk_need")}</p>}
+          <Button onClick={onClose}>{c("gp_cancel")}</Button>
+          <Button type="primary" loading={saving} onClick={save}>
+            {c("gp_bulk_save", { n: count })}
+          </Button>
+        </div>
+      }
     >
-      <span>{from}</span>
-      <ArrowRightOutlined
-        aria-hidden="true"
-        style={{ fontSize: 11, color: "var(--ink-400)" }}
+      <p className="lb-gp-hint" style={{ margin: "0 0 18px" }}>
+        {c("gp_bulk_hint")}
+      </p>
+      <RangeFields
+        stacked
+        value={draft}
+        errors={errors}
+        placeholder={c("gp_bulk_same")}
+        onChange={(d) => {
+          setDraft(d);
+          setNeed(false);
+          // A wrong range is said as it is typed only once it has been said; a half-typed one is not wrong yet.
+          setErrors((old) => (Object.values(old).some(Boolean) ? check(d) : old));
+        }}
       />
-      <span>{to}</span>
-    </span>
+    </Drawer>
   );
 }
 
-// A translated hint whose quoted LINE keyword ('BONUSTIME') is shown as a key chip.
-function KeywordHint({ text, keyword }) {
-  const parts = String(text).split(`'${keyword}'`);
-  if (parts.length < 2) return text;
+export default function Game() {
+  const { c } = useCopy();
+  const now = useNow();
+  const locked = readOnly();
+  const withSets = hasFeature("gameTime");
+  const limit = getLimit("gameTime_limit");
+
+  const [rows, setRows] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [sets, setSets] = useState({}); // provider setting id -> its time sets
+  const [owner, setOwner] = useState(null);
+  const [q, setQ] = useState(kept.q);
+  const [f, setF] = useState(kept.f);
+  const [picked, setPicked] = useState(new Set());
+  const [arranging, setArranging] = useState(false); // phones: the position box shows only while reordering
+  const [phone, setPhone] = useState(false);
+  const [bulk, setBulk] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    setFailed(false);
+    try {
+      const [list, times, shop] = await Promise.all([
+        apiauth.get("api/game_provider/allProviderOnOwner/me"),
+        withSets ? apiauth.get("api/owner_game_time/getAllGameTimeByOwner/me") : { data: [] },
+        apiauth.get("api/game_provider/previewOwner"),
+      ]);
+      const by = {};
+      for (const row of times.data) (by[row.providerSettingId] ??= []).push(toSet(row));
+      setSets(by);
+      setOwner(shop.data);
+      setRows(list.data);
+    } catch {
+      setFailed(true);
+    }
+  }, [withSets]);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  useEffect(() => {
+    kept = { ...kept, q, f };
+  }, [q, f]);
+  const ready = !!rows;
+  // A layout effect: the listener must be gone before the list leaves the page, or the jump to the top counts too.
+  useLayoutEffect(() => {
+    if (!ready) return undefined;
+    window.scrollTo(0, kept.y);
+    const onScroll = () => {
+      kept.y = window.scrollY;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [ready]);
+
+  const counts = useMemo(() => {
+    const all = rows || [];
+    const on = all.filter((p) => p.status === 0).length;
+    return { all: all.length, on, set: all.filter((p) => sets[p.id]?.length).length, off: all.length - on };
+  }, [rows, sets]);
+
+  const order = useRef(null); // the ids in the last order the server has, to return to when a save fails
+  if (failed && !rows) {
+    return (
+      <div className="lb-panel lb-empty">
+        <p>{c("gp_load_fail")}</p>
+        <Button onClick={load}>{c("retry")}</Button>
+      </div>
+    );
+  }
+  if (!rows) return <PageSkeleton />;
+
+  const oops = () => OpenNotification({ message: c("gp_fail"), type: 4 });
+  const needle = q.trim().toUpperCase();
+  const shown = rows.filter(
+    (p) => nameOf(p).includes(needle) && (f === "all" || (f === "set" ? sets[p.id]?.length : f === "on" ? p.status === 0 : p.status !== 0))
+  );
+  const free = !needle && f === "all" && !locked; // positions only mean something in the whole list
+
+  const move = async (from, to) => {
+    if (from === to) return;
+    const before = order.current || rows.map((p) => p.id);
+    const next = moveTo(rows, from, to);
+    setRows(next);
+    try {
+      await apiauth.put("api/game_provider/updateOrderOwnerProvider", next.map((p, i) => ({ id: p.id, order: i + 1 })));
+      order.current = next.map((p) => p.id);
+    } catch {
+      setRows((list) => [...list].sort((a, b) => before.indexOf(a.id) - before.indexOf(b.id)));
+      oops();
+    }
+  };
+  const setStatus = async (ids, status) => {
+    const before = new Map(rows.map((p) => [p.id, p.status]));
+    const apply = (get) => setRows((list) => list.map((p) => (ids.includes(p.id) ? { ...p, status: get(p) } : p)));
+    apply(() => status);
+    try {
+      if (ids.length === 1) await apiauth.put(`api/game_provider/updateStatusOwnerProvider/${ids[0]}`, { status });
+      else await apiauth.put("api/game_provider/updateStatusManyOwnerProvider", { providerIds: ids, status });
+      return true;
+    } catch {
+      apply((p) => before.get(p.id));
+      oops();
+      return false;
+    }
+  };
+  const bulkStatus = async (status) => {
+    const ids = [...picked];
+    setSaving(true);
+    if (await setStatus(ids, status)) {
+      setPicked(new Set());
+      OpenNotification({ message: c(status ? "gp_did_off" : "gp_did_on", { n: ids.length }), type: 1 });
+    }
+    setSaving(false);
+  };
+  const bulkRanges = async (body) => {
+    const ids = [...picked];
+    setSaving(true);
+    try {
+      await apiauth.put("api/game_provider/updateNumberOwnerProvider", { providerIds: ids, ...body });
+      setRows((list) => list.map((p) => (ids.includes(p.id) ? { ...p, ...body } : p)));
+      setPicked(new Set());
+      setBulk(false);
+      OpenNotification({ message: c("gp_did_bulk", { n: ids.length }), type: 1 });
+    } catch {
+      oops();
+    }
+    setSaving(false);
+  };
+  const pick = (ids, on) =>
+    setPicked((old) => {
+      const next = new Set(old);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+
+  const open = rows.filter((p) => p.status === 0);
+  const pages = Math.ceil(open.length / PER_PAGE);
+  const tabs = ["all", "on", ...(withSets ? ["set"] : []), "off"];
+  const pickedShown = shown.filter((p) => picked.has(p.id)).length;
+
   return (
     <>
-      {parts[0]}
-      <span className="lb-kbd">{keyword}</span>
-      {parts.slice(1).join(`'${keyword}'`)}
+      <div className="lb-gp">
+        <div className="lb-gp-left">
+          <p className="lb-gp-lead">
+            {c("gp_lead_a")} <span className="lb-gp-kbd num">BONUSTIME</span> {c("gp_lead_b")} <b>{c(withSets ? "gp_lead_c" : "gp_lead_basic")}</b>
+          </p>
+          <section className="lb-panel" aria-label={c("gp_providers")}>
+            <div className="lb-gp-tools">
+              <Input
+                className="lb-gp-find"
+                allowClear
+                value={q}
+                prefix={<SearchOutlined />}
+                placeholder={c("gp_find")}
+                aria-label={c("gp_find")}
+                onChange={(e) => setQ(e.target.value)}
+              />
+              <div className="lb-cmp-seg lb-gp-seg" role="group" aria-label={c("gp_show")}>
+                {tabs.map((k) => (
+                  <button key={k} type="button" aria-pressed={f === k} onClick={() => setF(k)}>
+                    {c(`gp_f_${k}`)} <span className="num">{counts[k]}</span>
+                  </button>
+                ))}
+              </div>
+              <Checkbox
+                className="lb-gp-all"
+                disabled={locked || !shown.length}
+                checked={pickedShown > 0 && pickedShown === shown.length}
+                indeterminate={pickedShown > 0 && pickedShown < shown.length}
+                onChange={(e) => pick(shown.map((p) => p.id), e.target.checked)}
+              >
+                {c("gp_pick_all")}
+              </Checkbox>
+              <Button className="lb-gp-arrange" disabled={!free && !arranging} onClick={() => setArranging((v) => !v)}>
+                {c(arranging ? "gp_arrange_done" : "gp_arrange")}
+              </Button>
+              <Button className="lb-gp-see" icon={<MobileOutlined />} onClick={() => setPhone(true)}>
+                {c("gp_in_chat")}
+              </Button>
+            </div>
+
+            <div data-sortlist>
+              <SortList ids={shown.map((p) => p.id)} onMove={move}>
+                {shown.map((p) => (
+                  <SortRow key={p.id} id={p.id} disabled={!free} className={`lb-gp-row${p.status ? " is-off" : ""}${picked.has(p.id) ? " is-picked" : ""}${arranging && free ? " is-move" : ""}`}>
+                    {({ handle }) => (
+                      <ProviderRow
+                        p={p}
+                        place={rows.indexOf(p) + 1}
+                        total={rows.length}
+                        handle={handle}
+                        free={free}
+                        locked={locked}
+                        picked={picked.has(p.id)}
+                        when={<When p={p} sets={sets[p.id] || []} withSets={withSets} limit={limit} now={now} />}
+                        onPick={(on) => pick([p.id], on)}
+                        onPlace={(to) => move(rows.indexOf(p), to - 1)}
+                        onStatus={(on) => setStatus([p.id], on ? 0 : 1)}
+                      />
+                    )}
+                  </SortRow>
+                ))}
+              </SortList>
+            </div>
+            {!shown.length && <p className="lb-gp-none">{c(rows.length ? "gp_none_found" : "gp_none")}</p>}
+          </section>
+        </div>
+
+        <ChatPhone
+          owner={owner}
+          title={c("gp_seen")}
+          said="BONUSTIME"
+          open={phone}
+          onClose={() => setPhone(false)}
+          note={open.length ? c(pages > 1 ? "gp_seen_note" : "gp_seen_one", { n: open.length, p: pages }) : ""}
+        >
+          {open.length ? <ChatMenu owner={owner} providers={open} picked={picked} /> : <ChatHint>{c("gp_seen_none")}</ChatHint>}
+        </ChatPhone>
+      </div>
+
+      {picked.size > 0 && (
+        <div className="lb-gp-bulk" role="region" aria-label={c("gp_picked", { n: picked.size })}>
+          <b>{c("gp_picked", { n: picked.size })}</b>
+          <button type="button" className="is-main" disabled={saving} onClick={() => setBulk(true)}>
+            {c("gp_bulk_range")}
+          </button>
+          <button type="button" disabled={saving} onClick={() => bulkStatus(0)}>
+            {c("gp_bulk_on")}
+          </button>
+          <button type="button" disabled={saving} onClick={() => bulkStatus(1)}>
+            {c("gp_bulk_off")}
+          </button>
+          <button type="button" disabled={saving} onClick={() => setPicked(new Set())}>
+            {c("gp_bulk_none")}
+          </button>
+        </div>
+      )}
+      <BulkDrawer open={bulk} count={picked.size} saving={saving} onClose={() => setBulk(false)} onSave={bulkRanges} />
     </>
   );
 }
 
-const groupBox = {
-  background: "var(--surface-sunk)",
-  border: "1px solid var(--line-soft)",
-  borderRadius: 8,
-  padding: 12,
-};
-const groupLabel = {
-  fontSize: 13,
-  fontWeight: 500,
-  color: "var(--ink-500)",
-  margin: "0 0 8px",
-};
-// muted arrow between the min and max inputs
-const groupArrow = <ArrowRightOutlined
-  aria-hidden="true"
-  style={{ fontSize: 12, color: "var(--ink-400)", flex: "none" }}
-/>;
-
-const Game = () => {
-  const { t } = useTranslation();
-  const [ownerId] = useState(localStorage.getItem(TOKEN_KEY_OWNER));
-  const URL_HOST = `${config.API_SERVER}`;
-  const [allProvider, setAllProvider] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [dataSource, setDataSource] = useState(allProvider);
-  const [start_winrate, setStart_winrate] = useState("");
-  const [end_winrate, setEnd_winrate] = useState("");
-  const [start_spin, setStart_spin] = useState("");
-  const [end_spin, setEnd_spin] = useState("");
-  const [start_multiply, setStart_multiply] = useState("");
-  const [end_multiply, setEnd_multiply] = useState("");
-
-  const [selectedProviderIds, setSelectedProviderIds] = useState([]);
-  const [selectedRowKeys, setSelectedRowKeys] = useState([]);
-  const [editingOrderId, setEditingOrderId] = useState(null);
-  const [editingOrderValue, setEditingOrderValue] = useState("");
-  const [showInputs, setShowInputs] = useState(false);
-
-  useEffect(() => {
-    get_allProvider();
-  }, []);
-
-  const clearForm = () => {
-    setAllProvider([]);
-    setDataSource([]);
-    setSelectedProviderIds([]);
-    setSelectedRowKeys([]);
-    setStart_winrate("");
-    setEnd_winrate("");
-    setStart_spin("");
-    setEnd_spin("");
-    setStart_multiply("");
-    setEnd_multiply("");
-  };
-
-  const get_allProvider = async () => {
-    setLoading(true);
-    setAllProvider([]);
-    setDataSource([]);
-    await apiauth
-      .get(`api/game_provider/allProviderOnOwner/${ownerId}`)
-      .then((res) => {
-        const getallProvider = res.data;
-        if (getallProvider.length !== 0) {
-          setAllProvider(getallProvider);
-          setDataSource(getallProvider);
-        }
-      })
-      .catch((err) => {
-        OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 });
-      });
-    setLoading(false);
-  };
-
-  const handleOrderCommit = (record, newOrderStr) => {
-    const newOrder = parseInt(newOrderStr, 10);
-    const total = dataSource.length;
-    if (!newOrderStr || isNaN(newOrder) || newOrder < 1 || newOrder > total) {
-      setEditingOrderId(null);
-      setEditingOrderValue("");
-      return;
-    }
-
-    const currentIndex = dataSource.findIndex((r) => r.order === record.order);
-    const targetIndex = newOrder - 1;
-
-    if (currentIndex === targetIndex) {
-      setEditingOrderId(null);
-      setEditingOrderValue("");
-      return;
-    }
-
-    const reordered = arrayMove(dataSource, currentIndex, targetIndex);
-    setDataSource(reordered);
-    setAllProvider(reordered);
-    setEditingOrderId(null);
-    setEditingOrderValue("");
-
-    const data_neworder = reordered.map((item, index) => ({
-      id: item.id,
-      order: index + 1,
-    }));
-
-    apiauth
-      .put(`api/game_provider/updateOrderOwnerProvider`, data_neworder)
-      .catch(() => {
-        OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 });
-      });
-  };
-
-  const columns = useMemo(
-    () => [
-      {
-        key: "sort",
-        align: "center",
-        width: 80,       
-        render: () => <DragHandle />,
-        responsive: ['md'],
-      },
-      {
-        title: `${t("no_number")}`,
-        width: "5%",
-        render: (_, record, index) => {
-          const isEditing = editingOrderId === record.order;
-          return isEditing ? (
-            <input
-              autoFocus
-              type="number"
-              min={1}
-              max={dataSource.length}
-              value={editingOrderValue}
-              onChange={(e) => setEditingOrderValue(e.target.value)}
-              onBlur={() => handleOrderCommit(record, editingOrderValue)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter")
-                  handleOrderCommit(record, editingOrderValue);
-                if (e.key === "Escape") {
-                  setEditingOrderId(null);
-                  setEditingOrderValue("");
-                }
-              }}
-              className="num"
-              aria-label={t("click_change_order")}
-              style={{
-                width: 56,
-                height: 28,
-                padding: "0 6px",
-                border: "1px solid var(--ink-900)",
-                borderRadius: 6,
-                fontSize: 13,
-                fontWeight: 600,
-                textAlign: "center",
-                color: "var(--ink-900)",
-                background: "var(--surface)",
-              }}
-            />
-          ) : (
-            <div
-              className="flex items-center justify-center cursor-pointer group"
-              title={t("click_change_order")}
-              onClick={() => {
-                setEditingOrderId(record.order);
-                setEditingOrderValue(String(index + 1));
-              }}
-              style={{ gap: 4 }}
-            >
-              <span
-                className="lb-kbd num"
-                style={{
-                  minWidth: 28,
-                  display: "inline-block",
-                  textAlign: "center",
-                }}
-              >
-                {index + 1}
-              </span>
-              <EditOutlined
-                aria-hidden="true"
-                style={{ fontSize: 11, color: "var(--ink-400)" }}
-                className="opacity-0 group-hover:opacity-100 select-none"
-              />
-            </div>
-          );
-        },
-      },
-      {
-        title: `${t("img_icon")}`,
-        render: (_, record) => (
-          <ProviderImage
-            src={`${URL_HOST}${record.game_provider.img_provider}`}
-            fallback={imageEmpty}
-            alt={record?.game_provider?.provider_name}
-          />
-        ),
-      },
-      {
-        title: `${t("camp_name")}`,
-        // dataIndex: "provider_name",
-        render: (_, allProvider) => (
-          <p
-            className="my-auto truncate"
-            style={{ fontSize: 14, fontWeight: 600, color: "var(--ink-900)" }}
-          >
-            {" "}
-            {(allProvider?.game_provider.provider_name).toUpperCase()}
-          </p>
-        ),
-      },
-      {
-        title: `${t("winrate_txt")}`,
-        // dataIndex: "provider_name",
-        render: (_, allProvider) => (
-          <RangeCell
-            from={`${allProvider.start_winrate} %`}
-            to={`${allProvider.end_winrate} %`}
-          />
-        ),
-      },
-      {
-        title: `${t("spin_txt")}`,
-        // dataIndex: "provider_name",
-        render: (_, allProvider) => (
-          <RangeCell
-            from={`${allProvider.start_spin} %`}
-            to={`${allProvider.end_spin} %`}
-          />
-        ),
-      },
-      {
-        title: `${t("multiply_txt")}`,
-        // dataIndex: "provider_name",
-        render: (_, allProvider) => (
-          <RangeCell
-            from={`x ${allProvider.start_multiply}`}
-            to={`x ${allProvider.end_multiply}`}
-          />
-        ),
-      },
-      {
-        title: `${t("status")}`,
-        dataIndex: "status",
-        render: (status, allProvider) => (
-          <div>
-            {/* {status === 0 ? (
-              <CheckCircleIcon className="text-green-600 ml-0.5 scale-75" />
-            ) : (
-              <CancelIcon className="text-red-600 ml-0.5 scale-75" />
-            )}
-
-            <Switch
-              name="status"
-              color={status === 0 ? "success" : "error"}
-              checked={status === 0 ? true : false}
-              onChange={() => ChangeStatus(status, allProvider.id)}
-            /> */}
-            <Switch
-              checkedChildren={t("enable")}
-              unCheckedChildren={t("disable")}
-              checked={status === 0 ? true : false}
-              onChange={() => ChangeStatus(status, allProvider.id)}
-            />
-          </div>
-        ),
-      },
-      {
-        title: `${t("management")}`,
-        dataIndex: "id",
-        align: "right",
-        width: "15%",
-        render: (id, allProvider) => (
-          <div className="flex justify-end gap-3">
-            <p className="text-xs  my-auto truncate ">{allProvider.length}</p>
-            <Link
-              className="my-auto"
-              to={`/login/game_setting/${id}`}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                height: 32,
-                padding: "0 12px",
-                borderRadius: 8,
-                border: "1px solid var(--line)",
-                background: "var(--surface)",
-                color: "var(--ink-900)",
-                fontWeight: 500,
-                whiteSpace: "nowrap",
-                textDecoration: "none",
-              }}
-            >
-              {t("detail")}
-              <RightOutlined
-                aria-hidden="true"
-                style={{ fontSize: 11, color: "var(--ink-400)" }}
-              />
-            </Link>
-          </div>
-        ),
-      },
-    ],
-    [t, URL_HOST, editingOrderId, editingOrderValue, dataSource],
-  );
-
-  // const rowSelection = {
-  //   selectedRowKeys: selectedProviderIds,
-  //   onChange: (selectedRowKeys, selectedRows) => {
-  //     // เก็บเฉพาะ providerId (id ของ record)
-  //     const ids = selectedRows.map((row) => row.id);
-  //     setSelectedProviderIds(ids);
-  //   },
-  //   getCheckboxProps: (record) => ({
-  //     name: record.id,
-  //   }),
-  // };
-
-  const rowSelection = {
-    selectedRowKeys: selectedRowKeys,
-    onChange: (keys, selectedRows) => {
-      setSelectedRowKeys(keys); // keys คือ order[]
-      const ids = selectedRows.map((row) => row.id);
-      setSelectedProviderIds(ids); // เก็บ id ไว้ใช้ส่ง API แยกต่างหาก
-    },
-    getCheckboxProps: (record) => ({
-      name: record.id,
-    }),
-  };
-
-  const ChangeStatus = async (status, id) => {
-    const newStatus = status === 0 ? 1 : 0; // toggle 0↔1
-
-    // 1. อัปเดต UI ทันที ไม่ต้องรอ API
-    setDataSource((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, status: newStatus } : item,
-      ),
+// What the provider sends over a day, in a few words and a strip of the 24 hours.
+function When({ p, sets, withSets, limit, now }) {
+  const { c } = useCopy();
+  if (p.status) {
+    return (
+      <>
+        <b>{c("gp_closed")}</b>
+        {c("gp_closed_sub")}
+      </>
     );
-
-    try {
-      // 2. ส่งไป API เฉพาะ id นั้น
-      await apiauth
-        .put(`api/game_provider/updateStatusOwnerProvider/${id}`, {
-          status: newStatus,
-        })
-        .then(() => {
-          get_allProvider();
-        });
-    } catch (err) {
-      // 3. ถ้า API fail → rollback กลับค่าเดิม
-      setDataSource((prev) =>
-        prev.map((item) =>
-          item.id === id ? { ...item, status: status } : item,
-        ),
-      );
-      OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 });
-    }
-  };
-
-  const onDragEnd = ({ active, over }) => {
-    if (active.id !== over?.id) {
-      // อัปเดต UI ก่อน
-      const activeIndex = dataSource.findIndex(
-        (record) => record.order === active.id,
-      );
-      const overIndex = dataSource.findIndex(
-        (record) => record.order === over.id,
-      );
-      const newOrder = arrayMove(dataSource, activeIndex, overIndex);
-
-      setDataSource(newOrder);
-      setAllProvider(newOrder);
-
-      // ส่งไป API
-      const data_neworder = newOrder.map((item, index) => ({
-        id: item.id,
-        order: index + 1,
-      }));
-
-      apiauth
-        .put(`api/game_provider/updateOrderOwnerProvider`, data_neworder)
-        .then(() => {
-          // get_allProvider();
-        })
-        .catch(() => {
-          OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 });
-        });
-      setSelectedRowKeys([]); // clear selection หลัง drag
-      setSelectedProviderIds([]);
-    }
-  };
-
-  const handleUpdate = async () => {
-    if (selectedProviderIds.length === 0) {
-      OpenNotification({
-        message: `${t("select_least_one_item")}`,
-        type: 4,
-      });
-      return;
-    }
-
-    const groups = [
-      {
-        name: `${t("winrate_txt")}`,
-        start: start_winrate,
-        end: end_winrate,
-        keys: ["start_winrate", "end_winrate"],
-      },
-      {
-        name: `${t("spin_txt")}`,
-        start: start_spin,
-        end: end_spin,
-        keys: ["start_spin", "end_spin"],
-      },
-      {
-        name: `${t("multiply_txt")}`,
-        start: start_multiply,
-        end: end_multiply,
-        keys: ["start_multiply", "end_multiply"],
-      },
-    ];
-
-    const payload = { providerIds: selectedProviderIds };
-    let hasAny = false;
-
-    for (const g of groups) {
-      const hasStart = g.start !== "";
-      const hasEnd = g.end !== "";
-
-      // ป้อนแค่ฝั่งเดียว → หยุด
-      if (hasStart !== hasEnd) {
-        OpenNotification({
-          message: `${g.name}: ${t("please_enter_min_max")}`,
-          type: 4,
-        });
-        return;
-      }
-
-      if (hasStart && hasEnd) {
-        const s = parseFloat(g.start);
-        const e = parseFloat(g.end);
-
-        // start ต้องน้อยกว่า end
-        if (s >= e) {
-          OpenNotification({
-            // message: `${g.name}: start (${s}) ต้องน้อยกว่า end (${e})`,
-            message: `${g.name}:  (${s}) ${t("must_be_less")} (${e})`,
-            type: 4,
-          });
-          return;
-        }
-
-        // ผ่านทุกเงื่อนไข → เพิ่มเฉพาะกลุ่มนี้ใน payload
-        payload[g.keys[0]] = s;
-        payload[g.keys[1]] = e;
-        hasAny = true;
-      }
-      // ไม่ป้อนเลยทั้งคู่ → ข้ามกลุ่มนี้ ไม่ส่ง
-    }
-
-    if (!hasAny) {
-      OpenNotification({
-        message: `${t("enter_least_one_group")}`,
-        type: 4,
-      });
-      return;
-    }
-
-    try {
-      await apiauth.put(`api/game_provider/updateNumberOwnerProvider`, payload);
-      OpenNotification({
-        message: `${t("data_update_successfully")}`,
-        type: 1,
-      });
-      clearForm();
-      get_allProvider();
-    } catch (err) {
-      OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 });
-    }
-  };
-
+  }
+  const used = withSets ? usable(sets, limit) : [];
+  if (!used.length) return c("gp_random_day", { n: fmtNum((withSets && p.chosen_count) || p.game_count) });
+  const live = setAt(used, now);
   return (
-    <div>
-      <div
-        className="p-3 lg:p-4"
-        style={{
-          background: "var(--surface)",
-          border: "1px solid var(--line)",
-          borderRadius: 10,
-          marginBottom: 16,
-        }}
-      >
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          {/* Header */}
-          <div className="min-w-[200px] flex items-center justify-between lg:block">
-            <h2
-              style={{
-                fontSize: 15,
-                fontWeight: 600,
-                color: "var(--ink-900)",
-                margin: 0,
-              }}
-            >
-              {t("edit_multiple_fields")}
-            </h2>
-            {/* ปุ่มโชว์/ซ่อน เฉพาะ mobile */}
-            <span className="lg:hidden">
-              <Button
-                size="small"
-                aria-expanded={showInputs}
-                onClick={() => setShowInputs((prev) => !prev)}
-              >
-                {showInputs ? (
-                  <>
-                    <span>{t("hide_editor")}</span>
-                    <UpOutlined aria-hidden="true" />
-                  </>
-                ) : (
-                  <>
-                    <span>{t("show_editor")}</span>
-                    <DownOutlined aria-hidden="true" />
-                  </>
-                )}
-              </Button>
-            </span>
-          </div>
-
-          {/* Inputs + Button — ซ่อนบน mobile ถ้า showInputs = false */}
-          <div
-            className={`${showInputs ? "flex" : "hidden"} lg:flex flex-col lg:flex-row lg:items-center gap-4 flex-1`}
-          >
-            {/* Inputs */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 flex-1">
-              {/* Winrate */}
-              <div style={groupBox}>
-                <p style={groupLabel}>
-                  {t("winrate_txt")} (%)
-                </p>
-
-                <div className="flex items-center gap-2">
-                  <Input
-                    type="text"
-                    value={start_winrate}
-                    maxLength={3}
-                    onChange={
-                      (e) => {
-                        const value = e.target.value;
-
-                        if (/^\d*$/.test(value)) {
-                          const num = Number(value);
-
-                          if (value === "" || (num >= 0 && num <= 100)) {
-                            setStart_winrate(value);
-                          }
-                        }
-                      }
-                      // /^\d*$/.test(e.target.value) &&
-                      // setStart_winrate(e.target.value)
-                    }
-                    className="num"
-                    placeholder={t("min")}
-                  />
-
-                  {groupArrow}
-
-                  <Input
-                    type="text"
-                    value={end_winrate}
-                    maxLength={3}
-                    onChange={
-                      (e) => {
-                        const value = e.target.value;
-
-                        if (/^\d*$/.test(value)) {
-                          const num = Number(value);
-
-                          if (value === "" || (num >= 0 && num <= 100)) {
-                            setEnd_winrate(value);
-                          }
-                        }
-                      }
-                      // /^\d*$/.test(e.target.value) &&
-                      // setEnd_winrate(e.target.value)
-                    }
-                    className="num"
-                    placeholder={t("max")}
-                  />
-                </div>
-              </div>
-
-              {/* Spin */}
-              <div style={groupBox}>
-                <p style={groupLabel}>
-                  {t("spin_txt")} (%)
-                </p>
-
-                <div className="flex items-center gap-2">
-                  <Input
-                    type="text"
-                    value={start_spin}
-                    maxLength={3}
-                    onChange={
-                      (e) => {
-                        const value = e.target.value;
-
-                        if (/^\d*$/.test(value)) {
-                          const num = Number(value);
-
-                          if (value === "" || (num >= 0 && num <= 100)) {
-                            setStart_spin(value);
-                          }
-                        }
-                      }
-                      // /^\d*$/.test(e.target.value) &&
-                      // setStart_spin(e.target.value)
-                    }
-                    className="num"
-                    placeholder={t("min")}
-                  />
-
-                  {groupArrow}
-
-                  <Input
-                    type="text"
-                    value={end_spin}
-                    maxLength={3}
-                    onChange={
-                      (e) => {
-                        const value = e.target.value;
-
-                        if (/^\d*$/.test(value)) {
-                          const num = Number(value);
-
-                          if (value === "" || (num >= 0 && num <= 100)) {
-                            setEnd_spin(value);
-                          }
-                        }
-                      }
-                      // /^\d*$/.test(e.target.value) && setEnd_spin(e.target.value)
-                    }
-                    className="num"
-                    placeholder={t("max")}
-                  />
-                </div>
-              </div>
-
-              {/* Multiply */}
-              <div style={groupBox}>
-                <p style={groupLabel}>
-                  {t("multiply_txt")} (x)
-                </p>
-
-                <div className="flex items-center gap-2">
-                  <Input
-                    type="text"
-                    value={start_multiply}
-                    maxLength={6}
-                    onChange={(e) =>
-                      /^\d*$/.test(e.target.value) &&
-                      setStart_multiply(e.target.value)
-                    }
-                    className="num"
-                    placeholder={t("min")}
-                  />
-
-                  {groupArrow}
-
-                  <Input
-                    type="text"
-                    value={end_multiply}
-                    maxLength={6}
-                    onChange={(e) =>
-                      /^\d*$/.test(e.target.value) &&
-                      setEnd_multiply(e.target.value)
-                    }
-                    className="num"
-                    placeholder={t("max")}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Button */}
-            <div className="flex items-center">
-              <Button
-                type="primary"
-                onClick={handleUpdate}
-                disabled={readOnly()}
-                style={{ whiteSpace: "nowrap" }}
-              >
-                {t("edit_all")}
-              </Button>
-            </div>
-          </div>
-          {/* end mobile collapse wrapper */}
-        </div>
-      </div>
-      <PageToolbar
-        hint={
-          <KeywordHint
-            text={t("use_keyword_bonustime")}
-            keyword="BONUSTIME"
-          />
-        }
-      />
-      <DndContext modifiers={[restrictToVerticalAxis]} onDragEnd={onDragEnd}>
-        <SortableContext
-          items={dataSource.map((i) => i.order)}
-          strategy={verticalListSortingStrategy}
-        >
-          <Table
-            className="custom-table-checkbox"
-            rowKey="order"
-            rowSelection={rowSelection}
-            scroll={{
-              x: 800,
-            }}
-            components={{
-              body: {
-                row: Row,
-              },
-            }}
-            pagination={false}
-            columns={columns}
-            dataSource={dataSource}
-            loading={loading}
-          />
-        </SortableContext>
-      </DndContext>
-    </div>
+    <>
+      <b>{live ? c("gp_set_now", { name: live.name }) : c("gp_set_n", { n: used.length })}</b>
+      <span className="lb-gp-mini" aria-hidden="true">
+        {spans(used)
+          .filter((x) => x.set)
+          .map((x) => (
+            <i key={x.a} style={{ left: `${(x.a / 1440) * 100}%`, width: `${((x.b - x.a) / 1440) * 100}%` }} />
+          ))}
+      </span>
+    </>
   );
-};
-export default Game;
+}
+
+function ProviderRow({ p, place, total, handle, free, locked, picked, when, onPick, onPlace, onStatus }) {
+  const { c } = useCopy();
+  const name = nameOf(p);
+  const r = rangeOf(p);
+  const [typed, setTyped] = useState(null);
+  const commit = () => {
+    const n = parseInt(typed, 10);
+    setTyped(null);
+    if (n) onPlace(Math.min(total, Math.max(1, n)));
+  };
+  return (
+    <>
+      <Link className="lb-gp-link" to={`/login/game_setting/${p.id}`} aria-label={c("gp_open_one", { name })} draggable={false} />
+      <Checkbox className="lb-gp-chk" checked={picked} disabled={locked} aria-label={c("gp_pick_one", { name })} onChange={(e) => onPick(e.target.checked)} />
+      <input
+        {...handle}
+        className="lb-gp-no num"
+        inputMode="numeric"
+        value={typed ?? place}
+        disabled={!free}
+        title={c(free || locked ? "gp_order_tip" : "gp_order_filtered")}
+        aria-label={c("gp_order_of", { name })}
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => setTyped(e.target.value.replace(/\D/g, "").slice(0, 3))}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") setTyped(null);
+        }}
+      />
+      <img className="lb-gp-logo" src={imgUrl(p.game_provider?.img_provider)} onError={onImgError} alt="" loading="lazy" />
+      <div className="lb-gp-name">
+        <b>{name}</b>
+        <small>{c("gp_range", { w: r.w.join("–"), m: r.m.map(fmtNum).join("–") })}</small>
+      </div>
+      <div className="lb-gp-when">{when}</div>
+      <Switch checked={p.status === 0} disabled={locked} aria-label={c("gp_on_one", { name })} onChange={onStatus} />
+      <RightOutlined className="lb-gp-go" aria-hidden="true" />
+    </>
+  );
+}

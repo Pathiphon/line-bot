@@ -4,7 +4,7 @@ import { fmt, imgUrl, onImgError } from "./GameSetDrawer";
 // The phone on the right of the composer: how the message looks in the chat, or as the
 // notification and chat-list line. Card texts follow the customer's Flex language, as the bot sends them.
 
-const LABELS = {
+export const LABELS = {
   TH: { rate: "อัตราชนะเกม", stats: "สถิติผู้เล่น", win: "ชนะ", spin: "ฟรีสปิน", mul: "คูณ", bonus: "รับโบนัส" },
   MM: { rate: "ဂိမ်း၏အနိုင်ရနှုန်း", stats: "ကစားသမားစာရင်းဇယားများ", win: "အနိုင်ရ", spin: "အခမဲ့လှည့်ဖျား", mul: "အမြှောက်", bonus: "ဘောနပ်ရယူရန်" },
   EN: { rate: "Game win rate", stats: "Player statistics", win: "Win", spin: "Free spin", mul: "Multiply", bonus: "Receive a bonus" },
@@ -16,7 +16,7 @@ const Chevrons = () => (
   </svg>
 );
 
-function FirstCard({ owner }) {
+export function FirstCard({ owner }) {
   return (
     <div className="lb-ph-card" style={{ background: owner.theme_color || "#4d0000", color: "#fff" }}>
       <img src={imgUrl(owner.img_firstcard)} onError={onImgError} alt="" className="is-wide" />
@@ -37,7 +37,7 @@ function FirstCard({ owner }) {
   );
 }
 
-function GameCard({ g, L }) {
+export function GameCard({ g, L }) {
   return (
     <div className="lb-ph-card" style={{ background: g.hex || "#333", color: "#fff" }}>
       <img src={imgUrl(g.img)} onError={onImgError} alt="" className="is-wide" />
