@@ -101,7 +101,6 @@ const COPY = {
     // expired / locked
     expired_banner: "แพ็กหมดอายุแล้ว ตอนนี้ดูข้อมูลได้อย่างเดียว บอทตอบสมาชิกว่าบัญชีหมดอายุ และ Broadcast ที่ตั้งไว้จะไม่ถูกส่ง",
     expired_cta: "วิธีต่ออายุ",
-    expiring_banner: "แพ็กจะหมดอายุใน {n} วัน",
     locked_title: "ฟีเจอร์นี้ไม่รวมในแพ็ก {plan}",
     locked_body: "ดูแพ็กที่มีฟีเจอร์นี้และวิธีเปลี่ยนแพ็กได้ที่หน้าแพ็กเกจ",
     write_blocked: "แพ็กหมดอายุแล้ว ต่ออายุก่อนจึงจะแก้ไขได้",
@@ -377,7 +376,6 @@ const COPY = {
     actas_sub: "Admin editing",
     expired_banner: "Your plan has expired. The panel is read-only, the bot tells members the account has expired, and scheduled Broadcasts are not sent.",
     expired_cta: "How to renew",
-    expiring_banner: "Your plan expires in {n} days",
     locked_title: "This feature isn't in the {plan} plan",
     locked_body: "See which plans include it and how to switch on the plan page.",
     write_blocked: "Your plan has expired. Renew to make changes.",

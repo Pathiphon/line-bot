@@ -115,19 +115,13 @@ export default function OwnerApp() {
   const onPlan = /^\/login\/(plan|pricing)/.test(pathname);
   const runningOut = status.expired || status.days_left <= 7;
 
+  // Days running low are said by the amber clock in the top bar on every screen, so only a plan that
+  // has already ended gets a strip.
   let notice = null;
-  if (onPlan && runningOut) {
-    notice = null;
-  } else if (status.expired) {
+  if (status.expired && !onPlan) {
     notice = (
       <Notice tone="red" action={<Link to="/login/plan">{c("expired_cta")}</Link>}>
         {c("expired_banner")}
-      </Notice>
-    );
-  } else if (runningOut) {
-    notice = (
-      <Notice tone="amber" action={<Link to="/login/plan">{c("expired_cta")}</Link>}>
-        {c("expiring_banner", { n: status.days_left })}
       </Notice>
     );
   }
