@@ -595,7 +595,7 @@ A 12px-radius box with a `line` border: an ink-900 controls bar (18px 24px, fiel
 22px pills, 12px/500, 8px side padding. Neutral (sunk/ink-500), live, amber and red variants using the tint, tint-border and ink of their tone. Used for "your plan", disabled accounts, plan codes in history.
 
 ### Notice strip
-Full-width strip under the top bar, 10px 28px (16px under 1024px), 14px text, action link pushed right in 600 weight. Red: plan expired (`role="alert"`). Amber: a limit is full (one notice naming the limit), held back in the last 7 days. One notice at a time. A plan about to expire gets no strip: the amber clock in the top bar already says it on every screen.
+Full-width strip under the top bar, 10px 28px (16px under 1024px), 14px text, action link pushed right in 600 weight. Red: plan expired (`role="alert"`). Amber: a limit is full (one notice naming the limit), while the plan runs. One notice at a time. A plan about to expire gets no strip: the amber clock in the top bar already says it on every screen.
 
 ### Inputs / Fields
 - **Style:** antd inputs, 8px radius, rail-muted border (3.1:1), white, the field lift; placeholder ink-400 (5.4:1); sign-in uses size large (44px). Tokens in `front_line-bot/src/ui/theme.js` (`field`), lift and caps in `front_line-bot/src/ui/fields.css`.

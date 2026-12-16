@@ -113,7 +113,6 @@ export default function OwnerApp() {
 
   // The plan page opens with the same news and the way to renew, so it carries no strip about it.
   const onPlan = /^\/login\/(plan|pricing)/.test(pathname);
-  const runningOut = status.expired || status.days_left <= 7;
 
   // Days running low are said by the amber clock in the top bar on every screen, so only a plan that
   // has already ended gets a strip.
@@ -128,7 +127,7 @@ export default function OwnerApp() {
 
   // A full limit blocks adding more; say which one, once, under the bar.
   const full = (status.usage || []).find((u) => u.limit > 0 && u.used >= u.limit);
-  if (!runningOut && full) {
+  if (!status.expired && full) {
     notice = (
       <Notice tone="amber" action={!onPlan && <Link to="/login/plan">{c("see_plan")}</Link>}>
         {c("limit_full_notice", { feature: c(`lim_${full.key === "gameTime" ? "game_time" : full.key}`), used: full.used, limit: full.limit })}
