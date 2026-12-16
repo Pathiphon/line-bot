@@ -615,8 +615,8 @@ const read = (src) => {
   return err.length ? { err } : { doc: strip(j) };
 };
 
-// A template before it is saved: something to fill in, names on every field, and no sample picture left
-// in a part the customer cannot change (it would be sent as it is).
+// A template before it is saved: something to fill in, names on every field, and nothing unfinished in a
+// part the customer cannot change, as it is sent as it is: a sample picture, a button that does nothing.
 const checkTemplate = (card) => {
   const e = {};
   const marks = card.marks || {};
@@ -627,6 +627,10 @@ const checkTemplate = (card) => {
     if (p.kind === "image" && !live) {
       const nodes = rep ? rep.idx.map((_, i) => nodeOf(card.doc, p, rep, i)) : [nodeOf(card.doc, p)];
       if (nodes.some((x) => isSample(x.url))) e[p.key] = "sample_image";
+    }
+    if ((p.kind === "button" || p.kind === "link") && !live && !(m && m.from)) {
+      const nodes = rep ? rep.idx.map((_, i) => nodeOf(card.doc, p, rep, i)) : [nodeOf(card.doc, p)];
+      if (nodes.some((x) => ["uri", "message", "clipboard"].includes((x.action || {}).type) && !readAct(x.action).val.trim())) e[p.key] = "need_val";
     }
     if (!live) return;
     if (p.kind !== "repeat") n++;

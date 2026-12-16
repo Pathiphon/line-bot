@@ -174,8 +174,8 @@ const Back = () => (
   </svg>
 );
 
-// The panel and the phone's frame; `children` is what the screen shows.
-export function PhonePanel({ title, action, note, open, onClose, children }) {
+// The panel and the phone's frame; `children` is what the screen shows. plain: no phone around it.
+export function PhonePanel({ title, action, note, open, onClose, plain, children }) {
   const { c } = useCopy();
   useEffect(() => {
     if (!open) return undefined;
@@ -192,9 +192,13 @@ export function PhonePanel({ title, action, note, open, onClose, children }) {
           <Button type="text" className="lb-gp-phone-x" icon={<CloseOutlined />} aria-label={c("gp_close_preview")} onClick={onClose} />
         </div>
         <div className="lb-gp-phone-body">
-          <div className="lb-ph-frame">
-            <div className="lb-ph-screen">{children}</div>
-          </div>
+          {plain ? (
+            children
+          ) : (
+            <div className="lb-ph-frame">
+              <div className="lb-ph-screen">{children}</div>
+            </div>
+          )}
           {note && <p className="lb-ph-note">{note}</p>}
         </div>
       </div>

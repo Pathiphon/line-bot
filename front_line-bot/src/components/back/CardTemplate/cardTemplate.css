@@ -1,0 +1,267 @@
+/* Card designs in the back office (/admin/card_templates). Page frame, rows and phone come from the
+   customer's keyword pages (keyword.css, games.css), the form from ui/flex/cardForm.css. */
+.lb-app .lb-ct-code.ant-input {
+  min-height: 200px;
+  overflow: auto;
+  font: 400 13px/1.55 ui-monospace, Consolas, monospace;
+  white-space: pre;
+}
+.lb-ct-say {
+  margin: -6px 0 14px;
+  color: var(--ink-500);
+  text-wrap: pretty;
+}
+
+/* The parts of the card. */
+.lb-ct-cols {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  color: var(--ink-400);
+  font-size: 13px;
+}
+.lb-ct-part {
+  border-top: 1px solid var(--line-soft);
+}
+.lb-ct-part-h,
+.lb-ct-sub-h {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
+}
+.lb-ct-part-h > button:first-child,
+.lb-ct-sub-h > button:first-child {
+  display: grid;
+  align-items: center;
+  width: 100%;
+  padding: 8px 8px 8px 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--ink-900);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lb-ct-part-h > button:first-child {
+  grid-template-columns: 36px minmax(0, 1fr) 18px;
+  gap: 12px;
+  min-height: 62px;
+}
+.lb-ct-part-h > button:focus-visible,
+.lb-ct-sub-h > button:focus-visible {
+  outline: 2px solid var(--live);
+  outline-offset: -2px;
+}
+.lb-ct-part-h i {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-md);
+  background: var(--ground);
+  color: var(--ink-700);
+  font-size: 17px;
+  font-style: normal;
+}
+.lb-ct-part-h > button:hover i {
+  background: var(--line);
+}
+.lb-ct-part-h b,
+.lb-ct-part-h small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-ct-part-h b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.lb-ct-part-h small {
+  color: var(--ink-400);
+  font-size: 13px;
+}
+.lb-ct-part.is-fixed .lb-ct-part-h b {
+  color: var(--ink-500);
+  font-weight: 500;
+}
+.lb-ct-part.is-bad .lb-ct-part-h b,
+.lb-ct-sub.is-bad .lb-ct-sub-h b {
+  color: var(--red-ink);
+}
+.lb-ct-part-h > button > .anticon:last-child,
+.lb-ct-sub-h > button > .anticon:last-child,
+.lb-ct-json summary > .anticon {
+  color: var(--ink-400);
+  font-size: 12px;
+  transition: transform 0.18s var(--ease-out);
+}
+.lb-ct-part.is-open > .lb-ct-part-h > button > .anticon:last-child,
+.lb-ct-sub.is-open > .lb-ct-sub-h > button > .anticon:last-child,
+.lb-ct-json[open] summary > .anticon {
+  transform: rotate(180deg);
+}
+.lb-ct-part-f {
+  gap: 16px;
+  padding: 8px 56px 22px 48px;
+}
+.lb-ct-part-f .ant-input-number {
+  width: 100%;
+}
+.lb-ct-samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lb-ct-samples > :not(label) {
+  flex: 1 0 100%;
+}
+.lb-ct-half {
+  width: min(100%, 330px);
+}
+.lb-ct-sub {
+  border-top: 1px solid var(--line-soft);
+}
+.lb-ct-sub-h > button:first-child {
+  grid-template-columns: 16px auto minmax(0, 1fr) 16px;
+  gap: 10px;
+  min-height: 52px;
+}
+.lb-ct-sub-h b {
+  font-weight: 600;
+}
+.lb-ct-sub-h span:not(.anticon) {
+  overflow: hidden;
+  color: var(--ink-400);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-ct-sub-f {
+  gap: 14px;
+  padding: 4px 56px 20px 26px;
+}
+
+/* Colours. */
+.lb-ct-colors {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lb-ct-colors > div {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 280px) 44px auto;
+  align-items: center;
+  justify-content: start;
+  gap: 6px 14px;
+  min-height: 40px;
+}
+.lb-ct-spot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(14, 26, 43, 0.2);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.lb-ct-spot:focus-within {
+  outline: 2px solid var(--live);
+  outline-offset: 2px;
+}
+.lb-ct-spot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* The JSON. */
+.lb-ct-json summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 18px;
+  align-items: baseline;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+}
+.lb-ct-json summary::-webkit-details-marker {
+  display: none;
+}
+.lb-ct-json summary:focus-visible {
+  outline: 2px solid var(--live);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+.lb-gp .lb-ct-json summary h3 {
+  font-size: 15px;
+}
+.lb-ct-json summary > span:not(.anticon) {
+  color: var(--ink-400);
+  font-size: 13px;
+}
+.lb-ct-json[open] summary {
+  margin-bottom: 14px;
+}
+.lb-ct-json-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* The form a customer gets, to try in the side panel. */
+.lb-ct-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  height: min(640px, calc(100vh - var(--bar-h) - 170px));
+  min-height: 420px;
+  padding: 4px 6px 12px 4px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.lb-ct-form .lb-cf-two,
+.lb-ct-form .lb-cf-kv {
+  grid-template-columns: minmax(0, 1fr);
+}
+.lb-ct-form .lb-cf-btn {
+  grid-template-columns: minmax(0, 1fr) 128px;
+}
+
+@media (max-width: 767px) {
+  .lb-ct-part-f {
+    padding: 4px 0 20px;
+  }
+  .lb-ct-sub-f {
+    padding: 4px 0 18px;
+  }
+  .lb-ct-half.lb-cf-two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lb-ct-colors > div {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+  }
+  .lb-ct-colors .ant-checkbox-wrapper {
+    grid-column: 2 / -1;
+  }
+  .lb-ct-json summary {
+    grid-template-columns: minmax(0, 1fr) 18px;
+  }
+  .lb-ct-json summary > span:not(.anticon) {
+    grid-row: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-ct-part-h .anticon,
+  .lb-ct-sub-h .anticon,
+  .lb-ct-json summary > .anticon {
+    transition: none;
+  }
+}

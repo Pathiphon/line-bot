@@ -10,6 +10,7 @@ import {
   AppstoreOutlined,
   BorderOuterOutlined,
   SafetyOutlined,
+  IdcardOutlined,
 } from "@ant-design/icons";
 import AppShell from "../../../ui/AppShell";
 import { useCopy } from "../../../ui/copy";
@@ -26,6 +27,8 @@ const Provider = lazy(() => import("../Provider/Provider"));
 const Game = lazy(() => import("../Provider/Game/Game"));
 const ButtonSetting = lazy(() => import("../Buttton_Setting/ButtonSetting"));
 const Line_Token = lazy(() => import("../Line_Token/Line_Token"));
+const CardTemplates = lazy(() => import("../CardTemplate/CardTemplates"));
+const CardTemplateEdit = lazy(() => import("../CardTemplate/CardTemplateEdit"));
 const Account = lazy(() => import("../Account/Account"));
 
 // Feature screens load on demand; the shell stays on screen while a screen is fetched.
@@ -35,6 +38,9 @@ const Legacy = ({ children }) => (
     <Suspense fallback={<PageLoading />}>{children}</Suspense>
   </div>
 );
+
+// Screens built from panels of their own sit straight on the page ground.
+const Bare = ({ children }) => <Suspense fallback={<PageLoading />}>{children}</Suspense>;
 
 export default function AdminApp() {
   const { c } = useCopy();
@@ -55,6 +61,7 @@ export default function AdminApp() {
         { to: "/admin/line_token", label: c("nav_tokens"), icon: <ApiOutlined /> },
         { to: "/admin/provider", label: c("nav_providers"), icon: <AppstoreOutlined /> },
         { to: "/admin/button_setting", label: c("nav_buttons"), icon: <BorderOuterOutlined /> },
+        { to: "/admin/card_templates", label: c("nav_card_templates"), icon: <IdcardOutlined /> },
       ],
     },
     {
@@ -70,6 +77,9 @@ export default function AdminApp() {
     ["/admin/line_token", c("nav_tokens")],
     ["/admin/provider", c("nav_providers")],
     ["/admin/button_setting", c("nav_buttons")],
+    ["/admin/card_templates/new", c("nav_card_template_new")],
+    ["/admin/card_templates/edit", c("nav_card_template_edit")],
+    ["/admin/card_templates", c("nav_card_templates")],
     ["/admin/account", c("nav_admins")],
   ];
   const title = (titles.find(([p]) => pathname.startsWith(p)) || [null, c("customers_title")])[1];
@@ -93,6 +103,9 @@ export default function AdminApp() {
         <Route path="/provider" element={<Legacy><Provider /></Legacy>} />
         <Route path="/provider/:providerId" element={<Legacy><Game /></Legacy>} />
         <Route path="/button_setting" element={<Legacy><ButtonSetting /></Legacy>} />
+        <Route path="/card_templates" element={<Bare><CardTemplates /></Bare>} />
+        <Route path="/card_templates/new" element={<Bare><CardTemplateEdit key="new" /></Bare>} />
+        <Route path="/card_templates/edit/:id" element={<Bare><CardTemplateEdit key="edit" /></Bare>} />
         <Route path="/account" element={<Legacy><Account /></Legacy>} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Routes>

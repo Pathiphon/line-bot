@@ -55,6 +55,22 @@ export const Err = ({ children }) =>
     </p>
   ) : null;
 
+// A picture file as a blob: address, done(src, width, height), or a word on why not.
+export const readPicture = (file, c, done) => {
+  if (!file) return;
+  const no = (message) => OpenNotification({ message, type: 4 });
+  if (!TYPES.includes(file.type)) return no(c("kw_img_type"));
+  if (file.size > MB * 1024 * 1024) return no(c("kw_img_big", { n: MB }));
+  const src = URL.createObjectURL(file);
+  const im = new Image();
+  im.onload = () => done(src, im.naturalWidth, im.naturalHeight);
+  im.onerror = () => {
+    URL.revokeObjectURL(src);
+    no(c("kw_img_bad"));
+  };
+  im.src = src;
+};
+
 export default forwardRef(function CardForm({ card, vals, errors = {}, onChange, files, words = [], onTab, disabled }, ref) {
   const { c } = useCopy();
   const box = useRef(null);
@@ -209,23 +225,11 @@ export default forwardRef(function CardForm({ card, vals, errors = {}, onChange,
     );
   };
 
-  const pick = (file, put) => {
-    if (!file) return;
-    if (!TYPES.includes(file.type)) return OpenNotification({ message: c("kw_img_type"), type: 4 });
-    if (file.size > MB * 1024 * 1024) return OpenNotification({ message: c("kw_img_big", { n: MB }), type: 4 });
-    const src = URL.createObjectURL(file);
-    const im = new Image();
-    im.onload = () => {
+  const pick = (file, put) =>
+    readPicture(file, c, (src, w, h) => {
       files.set(src, file);
-      put({ src, w: im.naturalWidth, h: im.naturalHeight });
-    };
-    im.onerror = () => {
-      URL.revokeObjectURL(src);
-      OpenNotification({ message: c("kw_img_bad"), type: 4 });
-    };
-    im.src = src;
-    return undefined;
-  };
+      put({ src, w, h });
+    });
   const image = (p, v, at, put, rep) => {
     const m = marks[p.key];
     return (
@@ -415,7 +419,7 @@ export default forwardRef(function CardForm({ card, vals, errors = {}, onChange,
   };
 
   // ─── the whole form; short texts next to each other share a line ───
-  const on = parts.filter((p) => marks[p.key]?.on);
+  const on = parts.filter((p) => marks[p.key]?.on && (p.kind !== "repeat" || inside(p).length));
   const small = (p) => p?.kind === "text" && marks[p.key].max <= SHORT;
   const rows = [];
   for (let i = 0; i < on.length; i++) {
