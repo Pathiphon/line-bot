@@ -13,6 +13,7 @@ import {
   SearchOutlined,
 } from "@ant-design/icons";
 import OpenNotification from "../../../Toast/OpenNotification";
+import copyText from "../../../ui/copyText";
 import { useTranslation } from "react-i18next";
 import { LazyLoadImage } from "react-lazy-load-image-component";
 import Adduser from "./Adduser";
@@ -180,7 +181,7 @@ export default function Line_Token() {
       title: "Webhook key",
       dataIndex: "webhook_key",
 
-      render: (webhook_key) => (
+      render: (webhook_key, row) => (
         <div className="flex items-center" style={{ gap: 4 }}>
           <span style={{ fontSize: 13, color: "var(--ink-500)" }}>
             {webhook_key}
@@ -191,7 +192,7 @@ export default function Line_Token() {
             icon={<CopyOutlined />}
             aria-label="คัดลอก Webhook URL"
             title="คัดลอก Webhook URL"
-            onClick={() => handleCopy(webhook_key)}
+            onClick={() => handleCopy(row.webhook_url)}
           />
         </div>
       ),
@@ -222,18 +223,15 @@ export default function Line_Token() {
       ),
     },
   ];
-  const handleCopy = async (webhook_key) => {
-    try {
-      await navigator.clipboard.writeText(
-        `${URL_HOST}api/line/webhook/${webhook_key}`,
-      );
-      OpenNotification({
-        message: `Copy URL`,
-        type: 2,
-      });
-    } catch (err) {
-      console.error("Copy failed", err);
-    }
+  // Shows the address that was copied, so a wrong domain is noticed before it reaches LINE.
+  const handleCopy = async (url) => {
+    const ok = await copyText(url);
+    OpenNotification({
+      message: ok ? "คัดลอก Webhook URL แล้ว" : "คัดลอกไม่ได้ เลือกข้อความนี้แล้วคัดลอกเอง",
+      description: <span style={{ overflowWrap: "anywhere", userSelect: "all" }}>{url}</span>,
+      type: ok ? 1 : 3,
+      duration: ok ? 5 : 15,
+    });
   };
   return (
     <div>

@@ -385,7 +385,12 @@ exports.getAllOwnerLine = async (req, res) => {
             },
         )
         .then((data) => {
-            res.send(data);
+            // The whole address to paste in LINE Developers. Built here from PUBLIC_URL: the panel
+            // calls the API on its own domain ("/"), so it has no domain of its own to add.
+            res.send(data.map((row) => ({
+                ...row.toJSON(),
+                webhook_url: `${BASE_URL}/api/line/webhook/${row.webhook_key}`,
+            })));
         })
         .catch((err) => {
             res.status(500).send({
