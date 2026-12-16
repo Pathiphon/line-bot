@@ -1,4 +1,7 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { getLimit } from "../../../config/owner/subscriptionLimits";
+import { Answer } from "../Keyword/Answer";
+import { answerTo, TalkLog, useCardTaps } from "../Keyword/Talk";
 import { fmt, imgUrl, onImgError } from "./GameSetDrawer";
 
 // The phone on the right of the composer: how the message looks in the chat, or as the
@@ -148,7 +151,8 @@ export function ChatList({ t, icon, account, clock, alt }) {
   );
 }
 
-export default function PhonePreview({ t, view, onView, owner, account, alt, type, data, clock, dayStamp, note }) {
+// keyword: the chosen one when its answer is sent; the buttons of its card can be pressed.
+export default function PhonePreview({ t, view, onView, owner, account, alt, type, data, keyword, clock, dayStamp, note }) {
   const L = LABELS[owner?.language] || LABELS.EN;
   const icon = imgUrl(owner?.img_icon);
   const altShown = alt || t("cmp_alt_empty");
@@ -165,6 +169,14 @@ export default function PhonePreview({ t, view, onView, owner, account, alt, typ
     gameRail.current?.scrollTo({ left: 0, behavior: calm ? "auto" : "smooth" });
   }, [firstOn]);
 
+  const [log, setLog] = useState([]);
+  const chat = useRef(null);
+  const taps = useCardTaps((said) => setLog((old) => [...old.slice(-30), { me: said }, answerTo(data.list || [], getLimit("keyword_limit"), said)]));
+  useEffect(() => setLog([]), [keyword]);
+  useEffect(() => {
+    if (chat.current && log.length) chat.current.scrollTop = chat.current.scrollHeight;
+  }, [log]);
+
   let content = <div className="lb-ph-bub is-hint">{t("cmp_preview_hint")}</div>;
   if (type === "text" && data.text) {
     content = (
@@ -180,6 +192,8 @@ export default function PhonePreview({ t, view, onView, owner, account, alt, typ
         <span className="lb-ph-time num">{clock}</span>
       </>
     );
+  } else if (keyword) {
+    content = <Answer k={keyword} live />;
   } else if (type === "promotion" && data.promos?.length && owner) {
     content = (
       <div className="lb-ph-carousel">
@@ -227,12 +241,13 @@ export default function PhonePreview({ t, view, onView, owner, account, alt, typ
                   <img src={icon} onError={onImgError} alt="" />
                   <span>{account}</span>
                 </div>
-                <div className="lb-ph-chat">
+                <div className="lb-ph-chat" ref={chat} {...(keyword ? taps : {})}>
                   <span className="lb-ph-day">{dayStamp}</span>
                   <div className="lb-ph-msg">
                     <img src={icon} onError={onImgError} alt="" className="lb-ph-avatar" />
                     {content}
                   </div>
+                  {keyword && <TalkLog log={log} owner={owner} />}
                 </div>
                 <div className="lb-ph-input">Aa</div>
               </>

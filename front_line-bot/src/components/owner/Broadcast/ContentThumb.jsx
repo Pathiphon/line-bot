@@ -1,5 +1,6 @@
 import React from "react";
-import { GiftOutlined, PictureOutlined } from "@ant-design/icons";
+import { GiftOutlined, MessageOutlined, PictureOutlined } from "@ant-design/icons";
+import { AnswerThumb } from "../Keyword/Answer";
 import { imgUrl, onImgError } from "./GameSetDrawer";
 
 const SHOWN = 3;
@@ -17,7 +18,7 @@ const gamesOf = (item) => {
 };
 
 /**
- * What a broadcast sends, as a small picture: the first game tiles, the image, the promotion
+ * What a broadcast sends, as a small picture: the first game tiles, the image, a keyword's card, the promotion
  * mark or the text in a chat bubble. Bot output, so it keeps the content's own colours.
  * `size` is the tile edge in px (40 in tables, 48 in the stat strip).
  */
@@ -41,6 +42,20 @@ export default function ContentThumb({ items, size = 40, t }) {
         ) : (
           <span className="lb-bc-tile is-mark" aria-label={t("image")}>
             <PictureOutlined />
+          </span>
+        )}
+      </span>
+    );
+  }
+
+  if (item.type === "keyword") {
+    return (
+      <span className="lb-bc-thumb" style={{ "--tile": `${size}px` }} title={item.keyword?.keyword}>
+        {item.keyword ? (
+          <AnswerThumb k={item.keyword} className="lb-bc-tile" />
+        ) : (
+          <span className="lb-bc-tile is-mark" aria-label={t("bc_type_keyword")}>
+            <MessageOutlined />
           </span>
         )}
       </span>

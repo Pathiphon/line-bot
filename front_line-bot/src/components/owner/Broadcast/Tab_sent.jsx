@@ -10,6 +10,7 @@ import { CopyOutlined, DeleteOutlined, EditOutlined, GiftOutlined, SyncOutlined 
 import { LazyLoadImage } from "react-lazy-load-image-component";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
+import { AnswerThumb } from "../Keyword/Answer";
 import { readOnly } from "../../../ui/PageToolbar";
 import { fmtDateTime } from "../../../ui/format";
 import RunError, { BlockedTag } from "./RunError";
@@ -154,6 +155,16 @@ export default function TabSent({ status, reloadKey, onChanged, typeLabel }) {
                     </div>
                   );
                 })()}
+
+              {type === "keyword" &&
+                (item.keyword ? (
+                  <div className="lb-bc-kw">
+                    <AnswerThumb k={item.keyword} />
+                    <span>{item.keyword.keyword}</span>
+                  </div>
+                ) : (
+                  <span className="lb-muted text-sm">{t("bc_keyword_missing")}</span>
+                ))}
 
               {type === "promotion" && (
                 <div

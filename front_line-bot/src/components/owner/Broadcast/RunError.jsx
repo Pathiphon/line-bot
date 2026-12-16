@@ -6,7 +6,8 @@ import { Tooltip } from "antd";
 // or "MISSED" for a run the scheduler skipped because it was not running at the time.
 // "LINE_LIMIT: …" is the server's own check before calling LINE, already in Thai.
 const LIMIT_PREFIX = "LINE_LIMIT: ";
-// Codes of back_line-bot/app/services/broadcastQuota.js: the plan did not let it go out.
+// Codes of back_line-bot/app/services/broadcastQuota.js: the plan did not let it go out, or the
+// keyword it sends was deleted.
 export const PLAN_CODES = {
   PLAN_SLOTS: "plan_slots",
   PLAN_DAILY: "plan_daily",
@@ -14,6 +15,7 @@ export const PLAN_CODES = {
   PLAN_CONTENT: "plan_content",
   PLAN_EXPIRED: "plan_expired",
   ACCOUNT_OFF: "account_off",
+  KEYWORD_GONE: "keyword_gone",
 };
 const KINDS = [
   ...Object.entries(PLAN_CODES).map(([code, kind]) => [kind, (raw) => raw === code]),
@@ -43,7 +45,7 @@ export function RunErrorShort({ t, error }) {
   return raw ? <Tooltip title={t("bc_err_raw", { raw, interpolation: { escapeValue: false } })}>{body}</Tooltip> : body;
 }
 
-// A waiting broadcast the plan will not send (row.blocked): the tag, with what to do in a tooltip.
+// A waiting broadcast that will not go out (row.blocked): the tag, with what to do in a tooltip.
 export function BlockedTag({ t, code }) {
   const kind = PLAN_CODES[code];
   if (!kind) return null;

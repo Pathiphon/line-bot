@@ -2,7 +2,7 @@ module.exports = (sequelize, Sequelize) => {
     const Broadcast_items = sequelize.define("broadcast_items", {
         type: {
             type: Sequelize.CHAR(20),
-            defaultValue: "text",//gameTime,text,promotion,game,image
+            defaultValue: "text",//text,image,promotion,gameTime,gameSet,keyword
         },
         order: {
             type: Sequelize.INTEGER,

@@ -6,28 +6,19 @@ import apiauth from "../../../config/owner/apiauth";
 import { getLimit, hasFeature } from "../../../config/owner/subscriptionLimits";
 import OpenNotification from "../../../Toast/OpenNotification";
 import { useCopy } from "../../../ui/copy";
-import copyText from "../../../ui/copyText";
 import { limitTone } from "../../../ui/format";
 import { overPlanIds, OverPlanNote } from "../../../ui/overPlan";
 import { readOnly } from "../../../ui/PageToolbar";
 import { PageSkeleton } from "../../../ui/Skeleton";
-import flex from "../../../ui/flex/flexCard";
 import { moveTo } from "../Game/gameLib";
-import { BotSays, ChatTop, Grip, PhonePanel, SortList, SortRow } from "../Game/parts";
+import { ChatTop, Grip, PhonePanel, SortList, SortRow } from "../Game/parts";
 import { useOwnerStatus } from "../panel/useOwnerStatus";
-import { Answer, AnswerThumb, Design, isCard } from "./Answer";
-import { ask, castsText, findWord, KW_MAX, systemWord } from "./keywordLib";
+import { AnswerThumb, Design, isCard } from "./Answer";
+import { ask, castsText, findWord } from "./keywordLib";
+import { answerTo, TalkLog, useCardTaps } from "./Talk";
 import "./keyword.css";
 
 // /login/keyword: the words the bot answers, and a chat to try them in.
-
-const readable = (url) => {
-  try {
-    return decodeURI(url);
-  } catch {
-    return url;
-  }
-};
 
 export default function Keyword() {
   const { c, lang } = useCopy();
@@ -43,7 +34,7 @@ export default function Keyword() {
   const [owner, setOwner] = useState(null);
   const [failed, setFailed] = useState(false);
   const [q, setQ] = useState("");
-  const [log, setLog] = useState([]); // the chat: { me } | { k } | { sys, make }
+  const [log, setLog] = useState([]); // the chat, see Talk.jsx
   const [at, setAt] = useState(null); // the keyword the chat shows
   const [typed, setTyped] = useState("");
   const [phone, setPhone] = useState(false);
@@ -76,6 +67,14 @@ export default function Keyword() {
   }, [log, phone]);
   const closePhone = useCallback(() => setPhone(false), []);
 
+  const tell = (text) => {
+    const said = text.trim();
+    if (!said) return;
+    setAt(findWord(list, said)?.id ?? null);
+    setLog((old) => [...old.slice(-30), { me: said }, answerTo(list, limit, said)]);
+  };
+  const taps = useCardTaps(tell);
+
   if (failed) {
     return (
       <div className="lb-panel lb-empty">
@@ -92,32 +91,6 @@ export default function Keyword() {
   const find = q.trim().toLowerCase();
   const sum = (k) => `${isCard(k) ? k.card.name : c("kw_text")} · ${k.content}`;
   const shown = list.filter((k) => `${k.keyword} ${sum(k)}`.toLowerCase().includes(find));
-
-  // ─── the bot, answering as the server does ───
-  const tell = (text) => {
-    const said = text.trim();
-    if (!said) return;
-    const k = findWord(list, said);
-    let says;
-    if (flex.hasEmoji(said)) says = { sys: "kw_sys_emoji" };
-    else if (systemWord(said)) says = { sys: systemWord(said) };
-    else if (!k) says = { sys: "kw_sys_none", make: flex.tidy(said).slice(0, KW_MAX).trim() };
-    else if (k.status !== 0) says = { sys: "kw_sys_closed" };
-    else says = over.includes(k.id) ? { sys: "kw_sys_over" } : { k };
-    setAt(k?.id ?? null);
-    setLog((old) => [...old.slice(-30), { me: said }, says]);
-  };
-  const tap = async (a) => {
-    if (a.type === "message") return tell(a.text);
-    if (a.type === "clipboard") return (await copyText(a.clipboardText)) && OpenNotification({ message: c("kw_tap_copy", { text: a.clipboardText }), type: 1 });
-    return OpenNotification({ message: a.uri?.startsWith("tel:") ? c("kw_tap_tel", { text: a.uri.slice(4) }) : c("kw_tap_open", { text: readable(a.uri) }), type: 2 });
-  };
-  const onTap = (e) => {
-    const el = e.target.closest("[data-act]");
-    if (!el || (e.type === "keydown" && e.key !== "Enter" && e.key !== " ")) return;
-    e.preventDefault();
-    tap(JSON.parse(el.dataset.act));
-  };
 
   // ─── the list ───
   const patch = (id, v) => setList((rows) => rows.map((k) => (k.id === id ? { ...k, ...v } : k)));
@@ -258,34 +231,21 @@ export default function Keyword() {
 
       <PhonePanel title={c("kw_try")} note={c("kw_try_note")} open={phone} onClose={closePhone}>
         <ChatTop owner={owner} />
-        <div className="lb-ph-chat is-log" ref={chat} onClick={onTap} onKeyDown={onTap}>
+        <div className="lb-ph-chat is-log" ref={chat} {...taps}>
           {log.length === 0 && <div className="lb-kw-sys">{c("kw_try_hint")}</div>}
-          {log.map((m, i) => {
-            if (m.me) {
-              return (
-                <span key={i} className="lb-gp-me">
-                  {m.me}
-                </span>
-              );
+          <TalkLog
+            log={log}
+            owner={owner}
+            more={(m) =>
+              m.make &&
+              !full &&
+              !locked && (
+                <button type="button" onClick={() => create({ keyword: m.make })}>
+                  {c("kw_make")}
+                </button>
+              )
             }
-            if (m.k) {
-              return (
-                <BotSays key={i} owner={owner}>
-                  <Answer k={m.k} live />
-                </BotSays>
-              );
-            }
-            return (
-              <div key={i} className="lb-kw-sys">
-                {c(m.sys)}
-                {m.make && !full && !locked && (
-                  <button type="button" onClick={() => create({ keyword: m.make })}>
-                    {c("kw_make")}
-                  </button>
-                )}
-              </div>
-            );
-          })}
+          />
         </div>
         <form
           className="lb-kw-type"

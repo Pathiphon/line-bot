@@ -9,6 +9,7 @@ import { fitImage, IMAGE_SPECS } from "../../../ui/ImageFit";
 import { OverPlanNote } from "../../../ui/overPlan";
 import { getLimit } from "../../../config/owner/subscriptionLimits";
 import GameSetPicker from "./GameSetPicker";
+import KeywordBody from "./KeywordBody";
 import { CARDS_PER_SEND, fmt, imgUrl, onImgError } from "./GameSetDrawer";
 
 // The body of each message type in the broadcast composer. Every body reports changes as a
@@ -304,12 +305,13 @@ export function GameBody({ t, data, onPatch }) {
   );
 }
 
-export const BODY = { text: TextBody, image: ImageBody, promotion: PromotionBody, gameTime: GameBody };
+export const BODY = { text: TextBody, image: ImageBody, keyword: KeywordBody, promotion: PromotionBody, gameTime: GameBody };
 
 export const defaultDraft = (type) =>
   ({
     text: { text: "" },
     image: { img_message: null, previewUrl: null },
+    keyword: { keywordId: null },
     promotion: { promotionLength: 0 },
     gameTime: { source: "provider", gameTimeId: null, schedules: [], gameSetId: null, firstCard: true },
   })[type] || {};

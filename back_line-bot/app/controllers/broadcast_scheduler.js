@@ -5,6 +5,7 @@ const { BASE_URL } = require("../config/urlimage.config.js");
 const { broadcastMessage } = require("../services/lineApi");
 const planItems = require("../services/planItems");
 const broadcastQuota = require("../services/broadcastQuota");
+const keywordCards = require("../services/keywordCards");
 const { default: PromotionFlex } = require("./function/promotion");
 const { default: generateRandomFlex } = require("./function/game.js");
 const { default: buildGameSetFlex, withoutFirstCard } = require("./function/game_set.js");
@@ -58,7 +59,7 @@ const processBroadcast = async (broadcastRecord) => {
     }
 
     const msg = broadcastItemData[0];
-    // Content the customer's plan no longer covers stays saved but is not sent.
+    // Content the customer's plan no longer covers, or a deleted keyword, stays saved but is not sent.
     const planCode = String(OwnerData?.subscription_status || "").trim();
     const overPlan = (await broadcastQuota.contentCheck(ownerId, planCode))(msg);
     if (overPlan) throw new Error(overPlan);
@@ -125,6 +126,10 @@ const processBroadcast = async (broadcastRecord) => {
             broadcastItemDataToLine.push(
                 await buildGameSetFlex({ gameSetId: msg.gameSetId, ownerId, OwnerData, BASE_URL, altText: name ?? "", firstCard: msg.first_card !== false })
             );
+            break;
+
+        case "keyword":
+            broadcastItemDataToLine.push(await keywordCards.broadcastOf(msg.keywordId, ownerId, name));
             break;
 
         case "image":

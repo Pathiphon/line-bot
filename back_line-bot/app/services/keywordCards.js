@@ -26,6 +26,14 @@ const messageOf = (row, altText) =>
         ? flexMessage(row.card, altText || row.alt_text || flex.autoAlt(row.card, row.card.vals) || row.keyword)
         : { type: "text", text: `${row.content} ` };
 
+// A keyword's answer as a Broadcast, always as it is now. altText: the broadcast's notification text.
+const GONE = "KEYWORD_GONE";
+const broadcastOf = async (keywordId, ownerId, altText) => {
+    const row = keywordId && (await db.keyword.findOne({ where: { id: keywordId, ownerId } }));
+    if (!row) throw new Error(GONE);
+    return messageOf(row, altText);
+};
+
 // ─── uploads ────────────────────────────────────────────────────────────────
 // A card form comes as multipart: `data` (JSON) and its new pictures as img_0, img_1 ... which the
 // data names as "upload:0", "upload:1" ... where a picture goes.
@@ -105,4 +113,4 @@ const dropUnusedImages = async (paths) => {
     await removeStoredImages(unused);
 };
 
-module.exports = { ALT_MAX, imageUrl, flexMessage, messageOf, checkMessages, uploader, fileOf, dropUploads, storeUploads, dropUnusedImages };
+module.exports = { ALT_MAX, imageUrl, flexMessage, messageOf, GONE, broadcastOf, checkMessages, uploader, fileOf, dropUploads, storeUploads, dropUnusedImages };

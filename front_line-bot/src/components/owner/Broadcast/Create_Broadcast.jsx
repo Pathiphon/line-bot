@@ -3,7 +3,7 @@ import "./broadcast.css";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Button, ConfigProvider, DatePicker, Input, Modal, Select } from "antd";
-import { AppstoreOutlined, ArrowLeftOutlined, GiftOutlined, PictureOutlined } from "@ant-design/icons";
+import { AppstoreOutlined, ArrowLeftOutlined, GiftOutlined, MessageOutlined, PictureOutlined } from "@ant-design/icons";
 import enUS from "antd/locale/en_US";
 import thTH from "antd/locale/th_TH";
 import dayjs from "dayjs";
@@ -19,11 +19,13 @@ import { readOnly } from "../../../ui/PageToolbar";
 import TimeField from "../../../ui/TimeField";
 import { useCopy } from "../../../ui/copy";
 import { BODY, defaultDraft } from "./ComposerBodies";
+import { altOf } from "./KeywordBody";
 import PhonePreview from "./PhonePreview";
 import { CARDS_PER_SEND } from "./GameSetDrawer";
 
 // The broadcast composer: one message, when to send it, and a phone preview of what friends will see.
-// /broadcast/create makes a new one (or a copy, from location.state.cloneData); /broadcast/edit/:id
+// /broadcast/create makes a new one (or a copy, from location.state.cloneData, or one that sends a
+// keyword's answer, from location.state.keywordId); /broadcast/edit/:id
 // changes one still waiting or sending daily. The server refuses an edit in the last 2 minutes before a send.
 
 const TYPES = [
@@ -36,6 +38,7 @@ const TYPES = [
     ),
   },
   { key: "image", icon: <PictureOutlined style={{ fontSize: 22 }} /> },
+  { key: "keyword", icon: <MessageOutlined style={{ fontSize: 22 }} /> },
   { key: "promotion", icon: <GiftOutlined style={{ fontSize: 22 }} /> },
   { key: "gameTime", icon: <AppstoreOutlined style={{ fontSize: 22 }} /> },
 ];
@@ -66,6 +69,7 @@ function upcomingRuns(date, time, until, count = 3) {
 const allDrafts = () => ({
   text: defaultDraft("text"),
   image: defaultDraft("image"),
+  keyword: defaultDraft("keyword"),
   promotion: defaultDraft("promotion"),
   gameTime: defaultDraft("gameTime"),
 });
@@ -82,9 +86,12 @@ export default function Create_Broadcast() {
 
   const [lines, setLines] = useState([]);
   const [line, setLine] = useState(null);
+  // The keyword whose "send Broadcast" was pressed: chosen already, and the way back leads there.
+  const fromKeyword = (!editId && location.state?.keywordId) || null;
   const [name, setName] = useState("");
-  const [type, setType] = useState("text");
-  const [drafts, setDrafts] = useState(allDrafts);
+  const [cardName, setCardName] = useState(null); // the name a chosen keyword put in, until it is changed by hand
+  const [type, setType] = useState(fromKeyword ? "keyword" : "text");
+  const [drafts, setDrafts] = useState(() => ({ ...allDrafts(), ...(fromKeyword ? { keyword: { keywordId: fromKeyword } } : {}) }));
   const [when, setWhen] = useState("now");
   const [repeat, setRepeat] = useState("once");
   const [date, setDate] = useState(null);
@@ -103,6 +110,21 @@ export default function Create_Broadcast() {
   const daily = later && repeat === "daily";
   const data = drafts[type];
   const patch = (p) => setDrafts((d) => ({ ...d, [type]: { ...d[type], ...p } }));
+  const keyword = type === "keyword" ? data.list?.find((k) => k.id === data.keywordId) : null;
+  const keywordAlt = keyword ? altOf(keyword) : null;
+  // A keyword brings its notification text along, unless one was written.
+  const putAlt = (alt) => {
+    setName(alt);
+    setCardName(alt);
+  };
+  const onKeyword = (k) => {
+    if (!name.trim() || name === cardName) putAlt(altOf(k));
+  };
+  const chooseType = (key) => {
+    if (type === "keyword" && key !== "keyword" && name === cardName) setName("");
+    setType(key);
+    setView("chat");
+  };
 
   useEffect(() => {
     apiauth
@@ -168,6 +190,9 @@ export default function Create_Broadcast() {
         }
         setDrafts((d) => ({ ...d, image: { img_message: file, previewUrl: serverUrl, fileName: file?.name } }));
         setType("image");
+      } else if (it.type === "keyword") {
+        setDrafts((d) => ({ ...d, keyword: { keywordId: it.keywordId ?? null, gone: !it.keywordId } }));
+        setType("keyword");
       } else if (it.type === "promotion") {
         setType("promotion");
       } else if (it.type === "gameSet" || it.type === "gameTime") {
@@ -212,6 +237,7 @@ export default function Create_Broadcast() {
     if (type === "text") return t("cmp_sum_text");
     if (type === "image") return t("cmp_sum_image");
     if (type === "promotion") return t("cmp_sum_promo", { n: data.promotionLength || 0 });
+    if (type === "keyword") return keyword ? t("cmp_sum_keyword", { name: keyword.keyword, interpolation: { escapeValue: false } }) : t("cmp_sum_keyword_none");
     if (!data.pickName) return t("cmp_sum_game_none");
     const games = gameTotal > CARDS_PER_SEND ? t("cmp_sum_random", { k: CARDS_PER_SEND, n: gameTotal }) : t("gs_games_count", { n: gameTotal });
     return t("cmp_sum_game", { name: data.pickName, cards: (data.firstCard !== false ? t("cmp_sum_fc") : "") + games, interpolation: { escapeValue: false } });
@@ -232,6 +258,7 @@ export default function Create_Broadcast() {
   let note = t("cmp_note_default");
   if (type === "gameTime" && gameTotal > CARDS_PER_SEND) note = t("cmp_note_random", { k: CARDS_PER_SEND, n: gameTotal });
   else if (type === "gameTime" && data.source === "mine" && data.gameSetId) note = t("cmp_note_mine");
+  else if (keyword?.type === "card" && view === "chat") note = c("bk_tap");
 
   // ─── checks, then the payload the server has always taken ─────────────────
   const problem = () => {
@@ -239,6 +266,7 @@ export default function Create_Broadcast() {
     if (!name.trim()) return t("input_notify_message");
     if (type === "text" && !data.text?.trim()) return t("insert_txt");
     if (type === "image" && !data.img_message && !data.keepImage) return t("insert_img");
+    if (type === "keyword" && !data.keywordId) return c("bk_choose");
     if (type === "promotion" && !(data.promotionLength > 0)) return t("no_promotion");
     if (type === "gameTime" && data.source === "mine" && !data.gameSetId) return t("gs_pick_set");
     if (type === "gameTime" && data.source !== "mine" && !data.gameTimeId) return t("select_set_game");
@@ -251,6 +279,7 @@ export default function Create_Broadcast() {
   const message = () => {
     if (type === "text") return { type: "text", text: data.text };
     if (type === "image") return { type: "image", img_message: data.img_message, keepImage: !data.img_message && Boolean(data.keepImage) };
+    if (type === "keyword") return { type: "keyword", keywordId: data.keywordId };
     if (type === "promotion") return { type: "promotion" };
     if (data.source === "mine") return { type: "gameSet", gameSetId: data.gameSetId, firstCard: data.firstCard !== false };
     return { type: "gameTime", gameTimeId: data.gameTimeId, firstCard: data.firstCard !== false };
@@ -296,6 +325,12 @@ export default function Create_Broadcast() {
         if (res?.status === 405 && code) {
           setQuota((q) => ({ ...q, used: res.data.used, daily: res.data.daily, limit: res.data.limit, dailyLimit: res.data.dailyLimit }));
           OpenNotification({ message: `${t(code === "BROADCAST_DAILY_LIMIT" ? "cmp_daily_full" : "cmp_limit_full", { used: res.data.used, limit: code === "BROADCAST_DAILY_LIMIT" ? res.data.dailyLimit : res.data.limit })}`, type: 3 });
+          return null;
+        }
+        if (code === "KEYWORD_GONE") {
+          // Deleted since it was chosen: back to choosing.
+          patch({ list: data.list?.filter((k) => k.id !== data.keywordId), keywordId: null, gone: true });
+          OpenNotification({ message: `${t("bc_err_keyword_gone")}`, description: c("bk_choose"), type: 3, duration: 8 });
           return null;
         }
         if (code === "PLAN_CONTENT") {
@@ -353,8 +388,10 @@ export default function Create_Broadcast() {
     if (!editId && later) rows.push([t("cmp_q_slots"), `${quota.used + 1} / ${quota.limit}`]);
     if (daily) rows.push([t("cmp_q_daily"), `${quota.daily + 1} / ${quota.dailyLimit}`]);
     if (!rows.length) rows.push([editId ? t("cmp_q_edit_free") : t("cmp_q_now_free"), null]);
+    if (type === "keyword") rows.push([c("bk_quota"), null]);
     return rows;
   })();
+  const home = fromKeyword ? "/login/keyword" : "/login/broadcast";
   const Body = BODY[type];
   const account = line?.account_name || "—";
 
@@ -366,9 +403,9 @@ export default function Create_Broadcast() {
   return (
     <ConfigProvider locale={lang === "th" ? thTH : enUS}>
       <div className="lb-cmp">
-        <Link to="/login/broadcast" className="lb-cmp-back">
+        <Link to={home} className="lb-cmp-back">
           <ArrowLeftOutlined />
-          {t("cmp_back")}
+          {fromKeyword ? c("kw_all") : t("cmp_back")}
         </Link>
 
         <div className="lb-cmp-grid">
@@ -403,7 +440,16 @@ export default function Create_Broadcast() {
                   suffix={<span className="num lb-cmp-dim">{name.length}/30</span>}
                 />
                 <p className="lb-cmp-help">
-                  {t("cmp_alt_help")} ·{" "}
+                  {keywordAlt && name === keywordAlt ? (
+                    c("bk_alt_from")
+                  ) : keywordAlt ? (
+                    <button type="button" className="lb-cmp-linkbtn" onClick={() => putAlt(keywordAlt)}>
+                      {c("bk_alt_use", { text: keywordAlt })}
+                    </button>
+                  ) : (
+                    t("cmp_alt_help")
+                  )}{" "}
+                  ·{" "}
                   <button type="button" className="lb-cmp-linkbtn" onClick={() => setView("list")}>
                     {t("cmp_alt_see")}
                   </button>
@@ -417,16 +463,18 @@ export default function Create_Broadcast() {
                 <span>{t("cmp_one_message")}</span>
               </div>
               <div className="lb-cmp-pb lb-cmp-stack" style={{ gap: 20 }}>
-                <div role="radiogroup" aria-label={t("cmp_message_type")} className="lb-cmp-types">
-                  {TYPES.map(({ key, icon }) => (
-                    <button key={key} type="button" role="radio" aria-checked={type === key} className={`lb-cmp-tile${type === key ? " is-on" : ""}`} onClick={() => setType(key)}>
-                      {icon}
-                      <span className="lb-cmp-tile-title">{t(`cmp_type_${key}`)}</span>
-                      <span className="lb-cmp-tile-desc">{t(`cmp_type_${key}_desc`)}</span>
-                    </button>
-                  ))}
+                <div className="lb-cmp-types-w">
+                  <div role="radiogroup" aria-label={t("cmp_message_type")} className="lb-cmp-types">
+                    {TYPES.map(({ key, icon }) => (
+                      <button key={key} type="button" role="radio" aria-checked={type === key} className={`lb-cmp-tile${type === key ? " is-on" : ""}`} onClick={() => chooseType(key)}>
+                        {icon}
+                        <span className="lb-cmp-tile-title">{t(`cmp_type_${key}`)}</span>
+                        <span className="lb-cmp-tile-desc">{t(`cmp_type_${key}_desc`)}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <Body key={type} t={t} data={data} onPatch={patch} />
+                <Body key={type} t={t} data={data} onPatch={patch} {...(type === "keyword" ? { later, onPick: onKeyword } : {})} />
               </div>
             </section>
 
@@ -528,7 +576,7 @@ export default function Create_Broadcast() {
                 )}
               </div>
               <div className="lb-cmp-row">
-                <Button onClick={() => navigate("/login/broadcast")}>{t("cancel")}</Button>
+                <Button onClick={() => navigate(home)}>{t("cancel")}</Button>
                 <Button type="primary" onClick={review} disabled={blocked}>
                   {t(editId ? "cmp_review_edit" : "cmp_review")}
                 </Button>
@@ -545,6 +593,7 @@ export default function Create_Broadcast() {
             alt={name}
             type={type}
             data={data}
+            keyword={keyword}
             clock={sendAt.format("HH:mm")}
             dayStamp={later && date ? sendAt.locale(lang).format("dd D MMM") : t("bc_today")}
             note={note}

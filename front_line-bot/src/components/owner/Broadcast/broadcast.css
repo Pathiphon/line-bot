@@ -195,6 +195,23 @@
   border-radius: var(--r-sm);
 }
 
+.lb-bc-tile.lb-fx-thumb {
+  display: block;
+  background: #a3bcdc;
+}
+.lb-bc-kw {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-700);
+  font-size: 14px;
+}
+.lb-bc-kw .lb-fx-thumb {
+  flex: none;
+  width: 72px;
+  height: 72px;
+}
+
 /* Phone: table rows become cards (RowCards). */
 .lb-bc-cards {
   display: flex;
@@ -547,10 +564,33 @@
 }
 
 /* Choice tiles (message type, when to send, value mode in the drawer). */
+/* Five kinds: never one left alone on its row. */
+.lb-cmp-types-w {
+  container-type: inline-size;
+}
 .lb-cmp-types {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
+}
+@container (max-width: 679px) {
+  .lb-cmp-types {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .lb-cmp-types > button {
+    grid-column: span 2;
+  }
+  .lb-cmp-types > button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+@container (max-width: 440px) {
+  .lb-cmp-types > button:nth-child(n) {
+    grid-column: span 3;
+  }
+  .lb-cmp-types > button:last-child {
+    grid-column: 1 / -1;
+  }
 }
 .lb-cmp-whens {
   display: grid;
@@ -723,6 +763,89 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--ink-900);
+}
+
+/* Keyword body: the chosen one, or the ones to choose from (look: Keyword/keyword.css). */
+.lb-bk {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.lb-bk > p {
+  margin: 0;
+}
+.lb-bk .lb-kw-chosen {
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+}
+.lb-bk .lb-kw-chosen .lb-fx-thumb {
+  width: 96px;
+  height: 96px;
+}
+.lb-bk .lb-kw-chosen b {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.lb-bk-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lb-bk-gone {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--red-tint);
+  color: var(--red-ink);
+  font-size: 13px;
+}
+.lb-bk-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+}
+.lb-bk-top h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.lb-bk-top .ant-input-affix-wrapper {
+  flex: 0 1 220px;
+  margin-left: auto;
+}
+.lb-bk-pick {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.lb-bk-pick .lb-fx-thumb {
+  height: 160px;
+}
+.lb-bk-pick > button:disabled {
+  opacity: 0.55;
+}
+.lb-bk-pick b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .lb-bk .lb-kw-chosen {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+  .lb-bk .lb-kw-chosen .lb-fx-thumb {
+    width: 76px;
+    height: 76px;
+  }
+  .lb-bk-acts {
+    grid-column: 1 / -1;
+  }
+  .lb-bk-acts > * {
+    flex: 1;
+  }
 }
 
 /* Image body. */
@@ -1898,7 +2021,6 @@
   }
 }
 @media (max-width: 720px) {
-  .lb-cmp-types,
   .lb-cmp-games.is-four {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

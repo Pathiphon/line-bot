@@ -19,6 +19,7 @@ const { default: generateRandomFlex } = require("./function/game.js");
 const { default: buildGameSetFlex, withoutFirstCard } = require("./function/game_set.js");
 const repeat = require("../services/broadcastRepeat");
 const broadcastQuota = require("../services/broadcastQuota");
+const keywordCards = require("../services/keywordCards");
 
 
 const fileStorage = multer.diskStorage({
@@ -80,7 +81,7 @@ exports.getAllBraodcastCountOwner = async (req, res) => {
 
 // ─── shared by create and edit ──────────────────────────────────────────────
 
-const MESSAGE_TYPES = ["text", "image", "promotion", "gameTime", "gameSet"];
+const MESSAGE_TYPES = ["text", "image", "promotion", "gameTime", "gameSet", "keyword"];
 
 // When a broadcast goes out, from the composer's fields. "daily" repeats at the same time every day
 // from scheduledAt, until repeatUntil (a Bangkok day) or until stopped.
@@ -107,17 +108,21 @@ const parseWhen = (body) => {
     return { repeatMode, scheduledAt: scheduledAt === null || scheduledAt === "null" ? null : scheduledAt, repeatUntil };
 };
 
-// The message must be a known type, and a game set must be one of this customer's own.
-// Returns an error message or null.
+// The message must be a known type, and what it sends must be one of this customer's own.
+// Returns { message, code } to refuse it with, or null.
 const checkMessage = async (msg, ownerId) => {
-    if (!msg || !MESSAGE_TYPES.includes(msg.type)) return `Unsupported message type: ${msg?.type}`;
+    if (!msg || !MESSAGE_TYPES.includes(msg.type)) return { message: `Unsupported message type: ${msg?.type}` };
     if (msg.type === "gameSet") {
         const ownSet = await db.owner_game_set.findOne({ where: { id: msg.gameSetId ?? null, ownerId }, attributes: ["id"] });
-        if (!ownSet) return "Unknown game set";
+        if (!ownSet) return { message: "Unknown game set" };
     }
     if (msg.type === "gameTime") {
         const ownTime = await db.owner_game_time.findOne({ where: { id: msg.gameTimeId ?? null, ownerId }, attributes: ["id"] });
-        if (!ownTime) return "Unknown game time";
+        if (!ownTime) return { message: "Unknown game time" };
+    }
+    if (msg.type === "keyword") {
+        const own = await db.keyword.findOne({ where: { id: msg.keywordId ?? null, ownerId }, attributes: ["id"] });
+        if (!own) return { code: keywordCards.GONE, message: "This keyword has been deleted" };
     }
     return null;
 };
@@ -135,6 +140,8 @@ const createItem = async (msg, broadcastId, req, { transaction, keepImage = null
             return broadcast_items.create({ ...base, gameTimeId: msg.gameTimeId, first_card: msg.firstCard !== false }, { transaction });
         case "gameSet":
             return broadcast_items.create({ ...base, gameSetId: msg.gameSetId, first_card: msg.firstCard !== false }, { transaction });
+        case "keyword":
+            return broadcast_items.create({ ...base, keywordId: msg.keywordId }, { transaction });
         case "image": {
             const file = req.files?.img_message_0?.[0];
             const img = file ? await saveCover(file, { folder: "broadcast", width: 600, height: 600, noWebp: true }) : keepImage;
@@ -190,7 +197,7 @@ exports.createBroadcastOwner = async (req, res) => {
 
         const msg = messages?.[0]; // one message per broadcast
         const bad = await checkMessage(msg, ownerId);
-        if (bad) return res.status(400).send({ status: 400, message: bad });
+        if (bad) return res.status(400).send({ status: 400, ...bad });
         if (await overPlanReply(req, res, msg)) return;
         if (msg.type === "promotion") {
             const problems = await promotionProblems(ownerId, req.subscriptionStatus, name);
@@ -312,6 +319,9 @@ exports.createBroadcastOwner = async (req, res) => {
                             await buildGameSetFlex({ gameSetId: msg.gameSetId, ownerId, OwnerData, BASE_URL, altText: name, firstCard: msg.first_card !== false })
                         )
                         break;
+                    case "keyword":
+                        broadcastItemDataToLine.push(await keywordCards.broadcastOf(msg.keywordId, ownerId, name));
+                        break;
                     case "image":
                         broadcastItemDataToLine.push(
 
@@ -395,6 +405,7 @@ const ITEM_INCLUDE = [
                 as: "owner_game_time",
                 include: [{ model: db.owner_game_schedule, as: "owner_game_schedules", include: [{ model: db.games, as: "game", attributes: GAME_FIELDS }] }],
             },
+            { model: db.keyword, attributes: ["id", "keyword", "type", "content", "card"] },
             {
                 model: db.owner_game_set,
                 attributes: ["id", "name", "value_mode"],
@@ -668,7 +679,7 @@ exports.updateBroadcastOwner = async (req, res) => {
 
         const msg = messages[0];
         const bad = await checkMessage(msg, ownerId);
-        if (bad) return res.status(400).send({ status: 400, message: bad });
+        if (bad) return res.status(400).send({ status: 400, ...bad });
         if (await overPlanReply(req, res, msg)) return;
         if (msg.type === "promotion") {
             const problems = await promotionProblems(ownerId, req.subscriptionStatus, name);

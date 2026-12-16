@@ -63,14 +63,14 @@ const freeAfter = (r, now) => {
 };
 
 // The broadcasts of one customer that hold a place at the same moment, oldest first -> Map of
-// broadcast id -> reason. Content the plan does not cover is not sent, so it takes no place.
+// broadcast id -> reason. badContent: the same, for content that cannot be sent: it takes no place.
 const overPlaces = (rows, { limit, dailyLimit }, badContent) => {
     const out = new Map();
     let slots = 0;
     let daily = 0;
     for (const r of rows) {
         const isDaily = r.repeat_mode === "daily";
-        if (badContent.has(r.id)) out.set(r.id, "PLAN_CONTENT");
+        if (badContent.has(r.id)) out.set(r.id, badContent.get(r.id));
         else if (isDaily && daily >= dailyLimit) out.set(r.id, "PLAN_DAILY");
         else if (slots >= limit) out.set(r.id, "PLAN_SLOTS");
         else {
@@ -81,12 +81,13 @@ const overPlaces = (rows, { limit, dailyLimit }, badContent) => {
     return out;
 };
 
-// The ids among these broadcasts whose content (their first item, the one that is sent) is past the plan.
+// The ones among these broadcasts whose content (their first item, the one that is sent) cannot go out,
+// each with its reason (contentCheck).
 const contentPastPlan = async (ownerId, planCode, rows) => {
     const [test, items] = await Promise.all([
         contentCheck(ownerId, planCode),
         db.broadcast_items.findAll({
-            attributes: ["broadcastId", "type", "gameTimeId"],
+            attributes: ["broadcastId", "type", "gameTimeId", "keywordId"],
             where: { broadcastId: rows.map((r) => r.id) },
             order: [["order", "ASC"], ["id", "ASC"]],
             raw: true,
@@ -94,7 +95,7 @@ const contentPastPlan = async (ownerId, planCode, rows) => {
     ]);
     const first = new Map();
     for (const item of items) if (!first.has(item.broadcastId)) first.set(item.broadcastId, item);
-    return new Set(rows.filter((r) => test(first.get(r.id))).map((r) => r.id));
+    return new Map(rows.map((r) => [r.id, test(first.get(r.id))]).filter(([, why]) => why));
 };
 
 // Which active broadcasts must not go out: Map of broadcast id -> reason.
@@ -104,6 +105,7 @@ const contentPastPlan = async (ownerId, planCode, rows) => {
 //                               paused ones take none, so pausing one lets the next one through
 //   PLAN_CONTENT                content the plan does not cover. Only looked up for a customer with more
 //                               broadcasts than places; contentCheck answers for every broadcast.
+//   KEYWORD_GONE                the keyword it sends was deleted; looked up like PLAN_CONTENT
 // The scheduler asks about this minute. ahead: for the list page, each broadcast is judged at the time
 // of its own next run, when the ones due before it have given their places back.
 const blocked = async (ownerIds, { ahead = false, now = new Date() } = {}) => {
@@ -151,14 +153,21 @@ const blocked = async (ownerIds, { ahead = false, now = new Date() } = {}) => {
     return out;
 };
 
-// Whether a broadcast's content is past the plan: no promotions in the plan, or a game time past its
-// number. items: [{ type, gameTimeId }]. Returns a test, so a whole list needs one query.
+// Why a broadcast's content cannot go out, or null: no promotions in the plan, a game time or a keyword
+// past its number (PLAN_CONTENT), or a keyword since deleted (KEYWORD_GONE). Takes the broadcast's item.
+// Returns a test, so a whole list needs one query of each kind.
 const contentCheck = async (ownerId, planCode) => {
-    const [promos, gameTimes] = await Promise.all([planItems.promotionLimit(planCode), planItems.broadcastGameTimeIds(ownerId, planCode)]);
-    return (item) =>
-        (item?.type === "promotion" && promos <= 0) || (item?.type === "gameTime" && item.gameTimeId != null && !gameTimes.has(Number(item.gameTimeId)))
+    const [promos, gameTimes, keywords] = await Promise.all([
+        planItems.promotionLimit(planCode),
+        planItems.broadcastGameTimeIds(ownerId, planCode),
+        planItems.broadcastKeywordIds(ownerId, planCode),
+    ]);
+    return (item) => {
+        if (item?.type === "keyword") return !item.keywordId ? "KEYWORD_GONE" : keywords.has(Number(item.keywordId)) ? null : "PLAN_CONTENT";
+        return (item?.type === "promotion" && promos <= 0) || (item?.type === "gameTime" && item.gameTimeId != null && !gameTimes.has(Number(item.gameTimeId)))
             ? "PLAN_CONTENT"
             : null;
+    };
 };
 
 module.exports = { usage, limits, summary, check, blocked, contentCheck };

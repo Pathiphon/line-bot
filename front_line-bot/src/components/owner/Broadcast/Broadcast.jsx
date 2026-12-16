@@ -30,12 +30,13 @@ export default function Broadcast() {
   const used = summary?.quota?.used ?? 0;
   const limit = summary?.quota?.limit ?? 0;
 
-  // Waiting broadcasts the plan will not send. An expired plan has its own banner on every page.
-  const held = [...daily, ...pending].filter((r) => r.blocked && r.blocked !== "PLAN_EXPIRED").length;
+  // Waiting broadcasts the plan will not send. An expired plan has its own banner on every page, and a
+  // deleted keyword is not about the plan.
+  const held = [...daily, ...pending].filter((r) => r.blocked && !["PLAN_EXPIRED", "KEYWORD_GONE"].includes(r.blocked)).length;
 
   const typeLabel = useCallback(
     (type) =>
-      ({ text: t("text"), image: t("image"), gameTime: t("set_game"), gameSet: t("gs_type_label"), promotion: t("promotion") })[type] || type || "—",
+      ({ text: t("text"), image: t("image"), gameTime: t("set_game"), gameSet: t("gs_type_label"), promotion: t("promotion"), keyword: t("bc_type_keyword") })[type] || type || "—",
     [t],
   );
 
