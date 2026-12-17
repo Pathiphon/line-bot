@@ -17,9 +17,6 @@ module.exports = (app) => {
     // router.get('/OneOwnerAdmin/:id', authJwt.verifyTokenHeader, game_provider.getOneProvider)
     // router.put('/updateOrderProvider', authJwt.verifyTokenHeader, game_provider.updateOrderProvider)
 
-    router.post('/deleteimageLogo', authJwt.verifyTokenHeader, owner.deleteImgLogo)
-    router.post('/deleteimageIcon', authJwt.verifyTokenHeader, owner.deleteImgIcon)
-    router.post('/deleteimageFirstcard', authJwt.verifyTokenHeader, owner.deleteImgFirstcard)
 
     router.delete('/deleteOwner/:id', authJwt.verifyTokenHeader, owner.deleteOwner)
 
@@ -29,9 +26,6 @@ module.exports = (app) => {
     router.put('/updateOwnerUsernameAndPassword/:id', authJwt.verifyTokenHeaderOwner, owner.updateOwnerUsernameAndPassword)
 
     //**********************OWNER */
-    router.post('/deleteimageLogoOwner', authJwt.verifyTokenHeaderOwner, owner.deleteImgLogo)
-    router.post('/deleteimageIconOwner', authJwt.verifyTokenHeaderOwner, owner.deleteImgIcon)
-    router.post('/deleteimageFirstcardOwner', authJwt.verifyTokenHeaderOwner, owner.deleteImgFirstcard)
     router.put('/updateOwnerOnly', authJwt.verifyTokenHeaderOwner, owner.uploadimage, owner.updateOwnerOnly)
 
     app.use("/api/owner", router);

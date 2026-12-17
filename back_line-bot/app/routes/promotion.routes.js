@@ -14,7 +14,6 @@ module.exports = (app) => {
     router.put('/updateOrderOwnerPromotion', authJwt.verifyOwnerFeature("promotion"), promotion.updateOrderPromotion)
 
 
-    router.post('/deleteimagePromotion', authJwt.verifyOwnerFeature("promotion"), promotion.deleteImgPromotion)
 
     app.use("/api/promotion", router);
 }

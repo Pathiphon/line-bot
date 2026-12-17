@@ -10,7 +10,6 @@ module.exports = (app) => {
     router.get('/allGameAdmin/:id', authJwt.verifyTokenHeader, game.getAllGame)
     router.put('/updateOrderGame', authJwt.verifyTokenHeader, game.updateOrderGame)
 
-    router.post('/deleteimagegame', authJwt.verifyTokenHeader, game.deleteImgGame)
 
     router.delete('/deleteGame/:id', authJwt.verifyTokenHeader, game.deleteGame)
 

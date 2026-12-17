@@ -13,7 +13,6 @@ module.exports = (app) => {
     router.get('/OneProviderAdmin/:id', authJwt.verifyTokenHeader, game_provider.getOneProvider)
     router.put('/updateOrderProvider', authJwt.verifyTokenHeader, game_provider.updateOrderProvider)
 
-    router.post('/deleteimageProvider', authJwt.verifyTokenHeader, game_provider.deleteImgProvider)
 
     router.delete('/deleteProvider/:id', authJwt.verifyTokenHeader, game_provider.deleteProvider)
 

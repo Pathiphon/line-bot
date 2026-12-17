@@ -11,6 +11,7 @@ const planItems = require("../services/planItems");
 const usageCounter = require("../services/usageCounter");
 const { bkkClock } = require("../services/broadcastRepeat");
 const { replyMessage } = require("../services/lineApi");
+const { inTurn } = require("../services/inTurn");
 const { tidy, hasEmoji } = require("../services/flexCard");
 const { messageOf } = require("../services/keywordCards");
 
@@ -280,13 +281,22 @@ function generateID(length) {
     return result;
 }
 
-exports.createOwnerLine = async (req, res) => {
+// A channel belongs in one row: with two, each has its own webhook key and LINE only knows one of them.
+const tokenTaken = async (token, exceptId = 0) =>
+    !!String(token || "").trim() &&
+    !!(await line.findOne({ attributes: ["id"], where: { channel_access_token: token, id: { [Op.ne]: exceptId } } }));
+const refuseToken = (res) =>
+    res.status(400).send({ status: 400, code: "TOKEN_TAKEN", message: "This access token is already used by another channel" });
+
+exports.createOwnerLine = inTurn("line", async (req, res) => {
     if (req.body == null) {
         res.status(400).send({
             message: "Content can not be empty!",
         });
         return;
     }
+
+    if (await tokenTaken(req.body.channel_access_token)) return refuseToken(res);
 
     var data_owner = {
         channel_secret: req.body.channel_secret,
@@ -311,7 +321,7 @@ exports.createOwnerLine = async (req, res) => {
             });
         });
 
-};
+});
 
 exports.updateOwnerLine = async (req, res) => {
     if (req.body == null) {
@@ -328,7 +338,14 @@ exports.updateOwnerLine = async (req, res) => {
         ownerId: req.body.ownerId,
     };
 
-    return line.update(data_owner, { where: { id: req.body.id } })
+    // Only a token that changes is checked, so a row that already shares one can still be edited.
+    const row = await line.findByPk(req.body.id, { attributes: ["id", "channel_access_token"] });
+    if (!row) return res.status(404).send({ status: 404, message: "Channel not found" });
+    if (row.channel_access_token !== data_owner.channel_access_token && (await tokenTaken(data_owner.channel_access_token, row.id))) {
+        return refuseToken(res);
+    }
+
+    return line.update(data_owner, { where: { id: row.id } })
         .then(async () => {
             res.status(200).send({
                 message: "OwnerLine was updated successfully."

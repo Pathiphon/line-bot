@@ -6,7 +6,7 @@ const multer = require("multer");
 const { IMAGE_MAX_BYTES, refuseKindly } = require("../services/upload");
 const path = require("path");
 const fs = require("fs");
-const { saveCover, removeStoredImages } = require("../services/image");
+const { saveCover, replacement, removeStoredImages } = require("../services/image");
 const { LIMITS } = require("../services/lineLimits");
 const planItems = require("../services/planItems");
 const { Op } = require("sequelize");
@@ -154,13 +154,13 @@ exports.updatePromotion = async (req, res) => {
 
     try {
         // Only the customer's own promotion; checked before a new picture is saved.
-        const own = await promotions.findOne({ where: { id: req.body.id, ownerId: req.id }, attributes: ["id"] });
+        const own = await promotions.findOne({ where: { id: req.body.id, ownerId: req.id }, attributes: ["id", "img_promotion"] });
         if (!own) return res.status(404).send({ message: "Promotion not found" });
         const textProblem = replyTextProblem(req.body.content_txt);
         if (textProblem) return res.status(400).send({ status: 400, code: "REPLY_TEXT", message: textProblem });
         // A new picture is saved together with the text in one UPDATE.
         const picture = req.body.checkimagepromotion === "true"
-            ? { img_promotion: await saveCover(req.files?.img_promotion?.[0], PROMOTION_IMAGE) }
+            ? { img_promotion: await replacement(saveCover, req.files?.img_promotion?.[0], PROMOTION_IMAGE) }
             : {};
 
         var data_promotion = {
@@ -168,6 +168,8 @@ exports.updatePromotion = async (req, res) => {
             status: req.body.status,
         };
         await promotions.update({ ...data_promotion, ...picture }, { where: { id: own.id } });
+        // The old picture goes only once the new one is saved.
+        if ("img_promotion" in picture) await removeStoredImages([own.img_promotion]);
         res.status(200).send({ status: true });
     } catch (err) {
         res.status(500).send({
@@ -178,23 +180,6 @@ exports.updatePromotion = async (req, res) => {
     }
 
 
-};
-
-// Removes a promotion's picture. Only the logged-in customer's own promotion; the path comes from
-// the database, never from the request.
-exports.deleteImgPromotion = async (req, res) => {
-    const id = req.body?.id;
-    if (!id) return res.status(400).send({ message: "id is required" });
-    try {
-        const row = await promotions.findOne({ attributes: ["id", "img_promotion"], where: { id, ownerId: req.id } });
-        if (!row) return res.status(404).send({ message: "Promotion not found" });
-        const old = row.img_promotion;
-        await promotions.update({ img_promotion: null }, { where: { id: row.id } });
-        await removeStoredImages([old]);
-        res.send({ status: true, message: "Image was removed." });
-    } catch (err) {
-        res.status(500).send({ status: 500, message: "Could not remove the image" });
-    }
 };
 
 // Deletes one of the logged-in customer's promotions, then its picture.

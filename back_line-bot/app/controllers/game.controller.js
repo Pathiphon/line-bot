@@ -1,5 +1,6 @@
 const db = require("../models");
 const { saveOrder } = require("../services/reorder");
+const { inTurn } = require("../services/inTurn");
 const games = db.games;
 
 
@@ -8,7 +9,7 @@ const { IMAGE_MAX_BYTES, refuseKindly } = require("../services/upload");
 const path = require("path");
 const fs = require("fs");
 const sharp = require("sharp");
-const { saveCatalogImage, removeStoredImages, GAME_MAX } = require("../services/image");
+const { saveCatalogImage, replacement, removeStoredImages, GAME_MAX } = require("../services/image");
 const { Op } = require("sequelize");
 
 const fileStorage = multer.diskStorage({
@@ -56,7 +57,7 @@ var upload_test = multer({
 exports.uploadimage = refuseKindly(upload_test);
 
 
-exports.createGame = async (req, res) => {
+exports.createGame = inTurn("game", async (req, res) => {
 
     if (req.body == null) {
         res.status(400).send({
@@ -65,12 +66,13 @@ exports.createGame = async (req, res) => {
         return;
     }
 
-    games
+    return games
         .findOne({ where: { game_name: req.body.game_name } })
         .then(async (user) => {
             if (user) {
                 res.status(400).send({
                     status: 400,
+                    code: "NAME_TAKEN",
                     message: "Failed! Game is already in use!",
                 });
                 return;
@@ -106,25 +108,27 @@ exports.createGame = async (req, res) => {
                     });
                 });
         });
-};
+});
 
 exports.updateGame = async (req, res) => {
 
     try {
-        if (req.body.checkimagegame === "true") {
-            var img_gametxt = await saveCatalogImage(req.files?.img_game?.[0], { folder: "game", max: GAME_MAX, pngQuality: 80 });
-            await games.update({ img_game: img_gametxt }, { where: { id: req.body.id } });
-
-        }
-        //************************************************************ */
+        const row = await games.findByPk(req.body.id, { attributes: ["id", "img_game"] });
+        if (!row) return res.status(404).send({ status: 404, message: "Game not found" });
         const data_game = {
             game_name: req.body.game_name,
             hex_color: req.body.hex_color,
             status: req.body.status,
         };
 
-        await games.update(data_game, { where: { id: req.body.id } });
-
+        if (req.body.checkimagegame === "true") {
+            data_game.img_game = await replacement(
+                saveCatalogImage, req.files?.img_game?.[0], { folder: "game", max: GAME_MAX, pngQuality: 80 }
+            );
+        }
+        await games.update(data_game, { where: { id: row.id } });
+        // The old picture goes only once the new one is saved.
+        if ("img_game" in data_game) await removeStoredImages([row.img_game]);
 
         res.status(200).send({
             message: "Game was updated successfully."
@@ -150,23 +154,6 @@ exports.getAllGame = async (req, res) => {
                 message: err.message || "Some error occurred while retrieving User.",
             });
         });
-};
-
-// Removes a game's picture (admin, when a new picture replaces it). The path is read from the
-// database, never taken from the request.
-exports.deleteImgGame = async (req, res) => {
-  const id = req.body?.id;
-  if (!id) return res.status(400).send({ message: "id is required" });
-  try {
-    const row = await games.findByPk(id, { attributes: ["id", "img_game"] });
-    if (!row) return res.status(404).send({ message: "Game not found" });
-    const old = row.img_game;
-    await games.update({ img_game: null }, { where: { id: row.id } });
-    await removeStoredImages([old]);
-    res.send({ status: true, message: "Image was removed." });
-  } catch (err) {
-    res.status(500).send({ status: 500, message: "Could not remove the image" });
-  }
 };
 
 exports.updateOrderGame = async (req, res) => {

@@ -9,7 +9,8 @@ const multer = require("multer");
 const { IMAGE_MAX_BYTES, refuseKindly } = require("../services/upload");
 const path = require("path");
 const fs = require("fs");
-const { saveCover, removeStoredImages } = require("../services/image");
+const { saveCover, replacement, removeStoredImages } = require("../services/image");
+const { inTurn } = require("../services/inTurn");
 const { Op } = require("sequelize");
 const jwt = require('jsonwebtoken');
 const authConfig = require("../config/auth.config");
@@ -79,12 +80,20 @@ const OWNER_IMAGES = [
     { column: "img_firstcard", flag: "checkimagefirstcard", folder: "firstcard", width: 1280, height: 720, noWebp: true },
 ];
 
-// { column: newPath } for each picture the form marked as changed. A picture that cannot be
-// processed is saved as null, as before.
+// { column: newPath } for each picture the form marked as changed (null when it was removed). A picture
+// that cannot be read fails the save, so the old one stays.
 const changedOwnerImages = async (req) => {
     const changed = OWNER_IMAGES.filter((spec) => req.body[spec.flag] === "true");
-    const paths = await Promise.all(changed.map((spec) => saveCover(req.files?.[spec.column]?.[0], spec)));
+    const paths = await Promise.all(changed.map((spec) => replacement(saveCover, req.files?.[spec.column]?.[0], spec)));
     return Object.fromEntries(changed.map((spec, i) => [spec.column, paths[i]]));
+};
+
+// Saves the form's fields with its changed pictures in one UPDATE, then removes the pictures they replaced.
+const saveOwner = async (id, fields, pictures) => {
+    const columns = Object.keys(pictures);
+    const before = columns.length ? await owners.findByPk(id, { attributes: columns, raw: true }) : null;
+    await owners.update({ ...fields, ...pictures }, { where: { id } });
+    if (before) await removeStoredImages(columns.map((column) => before[column]));
 };
 
 function generateID(length) {
@@ -97,7 +106,7 @@ function generateID(length) {
 }
 
 
-exports.createOwner = async (req, res) => {
+exports.createOwner = inTurn("owner", async (req, res) => {
 
     if (req.body == null) {
         res.status(400).send({
@@ -106,12 +115,13 @@ exports.createOwner = async (req, res) => {
         return;
     }
 
-    owners
+    return owners
         .findOne({ where: { username: req.body.username } })
         .then(async (user) => {
             if (user) {
                 res.status(400).send({
                     status: 400,
+                    code: "NAME_TAKEN",
                     message: "Failed! provier username is already in use!",
                 });
                 return;
@@ -183,7 +193,7 @@ exports.createOwner = async (req, res) => {
                     });
                 });
         });
-};
+});
 
 exports.updateOwner = async (req, res) => {
 
@@ -208,7 +218,8 @@ exports.updateOwner = async (req, res) => {
         if (existing) {
             return res.status(400).send({
                 status: 400,
-                message: "Keyword already exists for this owner.",
+                code: "NAME_TAKEN",
+                message: "Failed! username is already in use!",
             });
         }
         // Changed pictures are processed together and saved with the other fields in one UPDATE.
@@ -233,7 +244,7 @@ exports.updateOwner = async (req, res) => {
             data_owner.password = await hashPassword(req.body.password);
         }
 
-        await owners.update({ ...data_owner, ...pictures }, { where: { id: req.body.id } });
+        await saveOwner(req.body.id, data_owner, pictures);
 
 
         res.status(200).send({
@@ -264,7 +275,7 @@ exports.updateOwnerOnly = async (req, res) => {
         };
 
         // The signed-in customer only; an id in the form is ignored.
-        await owners.update({ ...data_owner, ...pictures }, { where: { id: req.id } });
+        await saveOwner(req.id, data_owner, pictures);
 
 
         res.status(200).send({
@@ -327,26 +338,6 @@ exports.getAllOwnerSelect = async (req, res) => {
         });
 };
 
-// Removes one of a customer's pictures (logo, website icon, first card).
-// The file path is read from the database, never taken from the request. A customer's own routes
-// (req.owner is set) always act on the logged-in customer; the admin routes name one in body.id.
-const removeOwnerImage = (column) => async (req, res) => {
-    const id = req.owner ? req.id : req.body?.id;
-    if (!id) return res.status(400).send({ message: "id is required" });
-    try {
-        const row = await owners.findByPk(id, { attributes: ["id", column] });
-        if (!row) return res.status(404).send({ message: "Owner not found" });
-        const old = row[column];
-        await owners.update({ [column]: null }, { where: { id: row.id } });
-        await removeStoredImages([old]);
-        res.send({ status: true, message: "Image was removed." });
-    } catch (err) {
-        res.status(500).send({ status: 500, message: "Could not remove the image" });
-    }
-};
-exports.deleteImgLogo = removeOwnerImage("img_logo");
-exports.deleteImgIcon = removeOwnerImage("img_icon");
-exports.deleteImgFirstcard = removeOwnerImage("img_firstcard");
 
 // Deletes a customer. The database foreign keys delete everything the customer owns (channels,
 // broadcasts, keywords, promotions, game times, sets, usage, history); the pictures on disk are

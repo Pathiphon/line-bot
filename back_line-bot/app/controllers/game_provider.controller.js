@@ -1,5 +1,6 @@
 const db = require("../models");
 const { saveOrder } = require("../services/reorder");
+const { inTurn } = require("../services/inTurn");
 const game_providers = db.game_providers;
 const games = db.games;
 const owner = db.owners;
@@ -10,7 +11,7 @@ const { IMAGE_MAX_BYTES, refuseKindly } = require("../services/upload");
 const path = require("path");
 const fs = require("fs");
 const sharp = require("sharp");
-const { saveCatalogImage, removeStoredImages, PROVIDER_MAX } = require("../services/image");
+const { saveCatalogImage, replacement, removeStoredImages, PROVIDER_MAX } = require("../services/image");
 const { Op } = require("sequelize");
 
 const fileStorage = multer.diskStorage({
@@ -58,7 +59,7 @@ var upload_test = multer({
 ]);
 exports.uploadimage = refuseKindly(upload_test);
 
-exports.createProvider = async (req, res) => {
+exports.createProvider = inTurn("provider", async (req, res) => {
 
     if (req.body == null) {
         res.status(400).send({
@@ -67,12 +68,13 @@ exports.createProvider = async (req, res) => {
         return;
     }
 
-    game_providers
+    return game_providers
         .findOne({ where: { provider_name: req.body.provider_name } })
         .then(async (user) => {
             if (user) {
                 res.status(400).send({
                     status: 400,
+                    code: "NAME_TAKEN",
                     message: "Failed! provier Name is already in use!",
                 });
                 return;
@@ -126,25 +128,22 @@ exports.createProvider = async (req, res) => {
                     });
                 });
         });
-};
+});
 
 exports.updateProvider = async (req, res) => {
 
     try {
+        const row = await game_providers.findByPk(req.body.id, { attributes: ["id", "img_provider"] });
+        if (!row) return res.status(404).send({ status: 404, message: "Provider not found" });
+        const data_provider = { provider_name: req.body.provider_name };
         if (req.body.checkimageProvider === "true") {
-            var img_providertxt = await saveCatalogImage(req.files?.img_provider?.[0], { folder: "provider", max: PROVIDER_MAX, pngQuality: 30 });
-            await game_providers.update({ img_provider: img_providertxt }, { where: { id: req.body.id } });
-
+            data_provider.img_provider = await replacement(
+                saveCatalogImage, req.files?.img_provider?.[0], { folder: "provider", max: PROVIDER_MAX, pngQuality: 30 }
+            );
         }
-        //************************************************************ */
-        const data_provider = {
-            provider_name: req.body.provider_name,
-            // status: req.body.status,
-
-        };
-
-        await game_providers.update(data_provider, { where: { id: req.body.id } });
-
+        await game_providers.update(data_provider, { where: { id: row.id } });
+        // The old picture goes only once the new one is saved.
+        if ("img_provider" in data_provider) await removeStoredImages([row.img_provider]);
 
         res.status(200).send({
             message: "Provider was updated successfully."
@@ -194,23 +193,6 @@ exports.getOneProvider = async (req, res) => {
                 message: err.message || "Some error occurred while retrieving User.",
             });
         });
-};
-
-// Removes a provider's picture (admin, when a new picture replaces it). The path is read from the
-// database, never taken from the request.
-exports.deleteImgProvider = async (req, res) => {
-    const id = req.body?.id;
-    if (!id) return res.status(400).send({ message: "id is required" });
-    try {
-        const row = await game_providers.findByPk(id, { attributes: ["id", "img_provider"] });
-        if (!row) return res.status(404).send({ message: "Provider not found" });
-        const old = row.img_provider;
-        await game_providers.update({ img_provider: null }, { where: { id: row.id } });
-        await removeStoredImages([old]);
-        res.send({ status: true, message: "Image was removed." });
-    } catch (err) {
-        res.status(500).send({ status: 500, message: "Could not remove the image" });
-    }
 };
 
 exports.updateOrderProvider = async (req, res) => {

@@ -154,6 +154,15 @@ const saveCardImage = async (file, folder) => {
     }
 };
 
+// The picture that takes another's place: null when the form only removes the old one. A file that was sent
+// but cannot be read is an error, so the old picture stays instead of being lost.
+const replacement = async (store, file, spec) => {
+    if (!file) return null;
+    const saved = await store(file, spec);
+    if (!saved) throw new Error("the picture could not be read");
+    return saved;
+};
+
 // Deletes a stored picture. Pass only a path read from the database (app\images\... as saved on
 // Windows, or app/images/...), never one from a request. Anything that resolves outside app/images
 // is refused. Returns true when a file was removed; a missing file is not an error.
@@ -182,6 +191,6 @@ const removeStoredImages = (paths) =>
     );
 
 module.exports = {
-    shrink, shrinkWebpInPlace, shrinkStillInPlace, saveCover, saveCatalogImage, saveCardImage, removeStoredImage, removeStoredImages,
+    shrink, shrinkWebpInPlace, shrinkStillInPlace, saveCover, saveCatalogImage, saveCardImage, replacement, removeStoredImage, removeStoredImages,
     GAME_MAX, PROVIDER_MAX, BUTTON_MAX,
 };
