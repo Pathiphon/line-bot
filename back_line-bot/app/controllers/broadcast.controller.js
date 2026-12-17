@@ -10,6 +10,7 @@ const planItems = require("../services/planItems");
 const fsp = require("fs").promises;
 const plans = require('../services/plans');
 const multer = require("multer");
+const { IMAGE_MAX_BYTES, refuseKindly } = require("../services/upload");
 const path = require("path");
 const fs = require("fs");
 const { saveCover } = require("../services/image");
@@ -50,7 +51,7 @@ const fileFilter = (req, file, cb) => {
 var upload_test = multer({
     storage: fileStorage,
     limits: {
-        fileSize: 20971520, // 20MB
+        fileSize: IMAGE_MAX_BYTES,
     },
     fileFilter: fileFilter,
 }).fields([
@@ -58,7 +59,7 @@ var upload_test = multer({
     { name: "img_message_1", maxCount: 1 },
     { name: "img_message_2", maxCount: 1 },
 ]);
-exports.uploadimage = upload_test;
+exports.uploadimage = refuseKindly(upload_test);
 
 const buildImageUrl = (imgPath, baseUrl) => {
     const normalized = imgPath.replace(/\\/g, '/');

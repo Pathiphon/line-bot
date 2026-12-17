@@ -4,6 +4,7 @@ const games = db.games;
 
 
 const multer = require("multer");
+const { IMAGE_MAX_BYTES, refuseKindly } = require("../services/upload");
 const path = require("path");
 const fs = require("fs");
 const sharp = require("sharp");
@@ -41,7 +42,7 @@ const fileFilter = (req, file, cb) => {
 var upload_test = multer({
     storage: fileStorage,
     limits: {
-        fileSize: "1048576",
+        fileSize: IMAGE_MAX_BYTES,
     },
     fileFilter: fileFilter,
 }).fields([
@@ -52,7 +53,7 @@ var upload_test = multer({
     }
 
 ]);
-exports.uploadimage = upload_test;
+exports.uploadimage = refuseKindly(upload_test);
 
 
 exports.createGame = async (req, res) => {

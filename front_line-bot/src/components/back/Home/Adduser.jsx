@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { IMAGE_MAX_MB, tooBig } from "../../../ui/upload";
 import { fitImage, IMAGE_SPECS } from "../../../ui/ImageFit";
 import { Modal, DatePicker, Button, Input, Switch, Select } from "antd";
 import UrlInput, { stripScheme } from "../../../ui/UrlInput";
@@ -272,9 +273,9 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
   const handleUploadImageLogo = async (e) => {
     const input = e.target;
     if (!input.files[0]) return;
-    if (input.files[0].size > 20315594) {
+    if (tooBig(input.files[0])) {
       OpenNotification({
-        message: `${t("image_size_must_not_exceed_20_mb")}`,
+        message: `${t("image_too_big", { n: IMAGE_MAX_MB })}`,
         type: 3,
       });
       return;
@@ -294,9 +295,9 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
   const handleUploadImageIcon = async (e) => {
     const input = e.target;
     if (!input.files[0]) return;
-    if (input.files[0].size > 20315594) {
+    if (tooBig(input.files[0])) {
       OpenNotification({
-        message: `${t("image_size_must_not_exceed_20_mb")}`,
+        message: `${t("image_too_big", { n: IMAGE_MAX_MB })}`,
         type: 3,
       });
       return;
@@ -316,9 +317,9 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
   const handleUploadImageFirstCard = async (e) => {
     const input = e.target;
     if (!input.files[0]) return;
-    if (input.files[0].size > 20315594) {
+    if (tooBig(input.files[0])) {
       OpenNotification({
-        message: `${t("image_size_must_not_exceed_20_mb")}`,
+        message: `${t("image_too_big", { n: IMAGE_MAX_MB })}`,
         type: 3,
       });
       return;

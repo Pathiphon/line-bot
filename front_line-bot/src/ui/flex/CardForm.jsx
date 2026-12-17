@@ -6,6 +6,7 @@ import { Grip, SortList, SortRow } from "../../components/owner/Game/parts";
 import { moveTo } from "../../components/owner/Game/gameLib";
 import { useCopy } from "../copy";
 import { fitImage } from "../ImageFit";
+import { IMAGE_MAX_MB as MB } from "../upload";
 import { stripScheme } from "../UrlInput";
 import { cardUrl } from "./FlexView";
 import { withId } from "./cardVals";
@@ -17,7 +18,6 @@ import "./cardForm.css";
 // Every field carries data-ref, the same reference the preview (data-r) and the errors use.
 
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MB = 10;
 const SHORT = 40; // two texts this short in a row share a line
 const LONG = 100; // over this a text gets more than one line
 const ACT = { uri: "kw_act_uri", msg: "kw_act_msg", copy: "kw_act_copy", tel: "kw_act_tel" };

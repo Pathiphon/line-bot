@@ -3,6 +3,7 @@
 const fs = require("fs");
 const path = require("path");
 const multer = require("multer");
+const { IMAGE_MAX_BYTES } = require("./upload");
 const { Op } = require("sequelize");
 const db = require("../models");
 const flex = require("./flexCard");
@@ -45,7 +46,7 @@ const uploader = (folder) => {
             destination: (req, file, cb) => cb(null, `./app/images/${folder}`),
             filename: (req, file, cb) => cb(null, `${Date.now()}_${file.fieldname.replace(/\D/g, "")}${path.extname(file.originalname).toLowerCase().replace(/[^.a-z0-9]/g, "")}`),
         }),
-        limits: { fileSize: 10 * 1024 * 1024, files: MAX_FILES, fieldSize: 2 * 1024 * 1024 },
+        limits: { fileSize: IMAGE_MAX_BYTES, files: MAX_FILES, fieldSize: 2 * 1024 * 1024 },
         fileFilter: (req, file, cb) => (/^img_\d+$/.test(file.fieldname) && TYPES.includes(file.mimetype) ? cb(null, true) : cb(Object.assign(new Error("Only PNG, JPG and WebP pictures"), { code: "IMAGE_TYPE" }))),
     }).any();
     return (req, res, next) =>

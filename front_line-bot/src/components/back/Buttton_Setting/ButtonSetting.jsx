@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { IMAGE_MAX_MB, tooBig } from "../../../ui/upload";
 import OpenNotification from "../../../Toast/OpenNotification";
 import apiForm from "../../../config/apiForm";
 import { useTranslation } from "react-i18next";
@@ -80,9 +81,9 @@ function ButtonSetting() {
     setLoading(false);
   };
   const handleUploadImageButton = (e) => {
-    if (e.target.files[0].size > 20315594) {
+    if (tooBig(e.target.files[0])) {
       OpenNotification({
-        message: `${t("image_size_must_not_exceed_20_mb")}`,
+        message: `${t("image_too_big", { n: IMAGE_MAX_MB })}`,
         type: 3,
       });
       return;

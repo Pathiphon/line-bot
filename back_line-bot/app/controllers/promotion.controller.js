@@ -3,6 +3,7 @@ const { saveOrder } = require("../services/reorder");
 const promotions = db.promotion;
 const plans = require('../services/plans');
 const multer = require("multer");
+const { IMAGE_MAX_BYTES, refuseKindly } = require("../services/upload");
 const path = require("path");
 const fs = require("fs");
 const { saveCover, removeStoredImages } = require("../services/image");
@@ -43,7 +44,7 @@ const fileFilter = (req, file, cb) => {
 var upload_test = multer({
     storage: fileStorage,
     limits: {
-        fileSize: "1048576",
+        fileSize: IMAGE_MAX_BYTES,
     },
     fileFilter: fileFilter,
 }).fields([
@@ -54,7 +55,7 @@ var upload_test = multer({
     }
 
 ]);
-exports.uploadimage = upload_test;
+exports.uploadimage = refuseKindly(upload_test);
 
 const PROMOTION_IMAGE = { folder: "promotion", width: 500, height: 500, noWebp: true };
 

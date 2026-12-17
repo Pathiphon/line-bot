@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { IMAGE_MAX_MB, tooBig } from "../../../ui/upload";
 import { Link } from "react-router-dom";
 import { Button, Input, Select, Switch } from "antd";
 import { DeleteOutlined, SwapOutlined, UploadOutlined } from "@ant-design/icons";
@@ -46,8 +47,8 @@ export function ImageBody({ t, data, onPatch }) {
     const input = e.target;
     const picked = input.files[0];
     if (!picked) return;
-    if (picked.size > 20315594) {
-      OpenNotification({ message: t("image_size_must_not_exceed_20_mb"), type: 3 });
+    if (tooBig(picked)) {
+      OpenNotification({ message: t("image_too_big", { n: IMAGE_MAX_MB }), type: 3 });
       return;
     }
     // Opens the fit dialog only when the ratio differs from the recommended size.
