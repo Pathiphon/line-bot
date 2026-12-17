@@ -73,13 +73,20 @@
 .lb-cf-im .lb-gp-hint {
   margin: 0;
 }
+.lb-cf-im-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .lb-cf-pic {
   position: relative;
   display: grid;
   flex: none;
   place-items: center;
-  width: 112px;
+  width: auto;
+  max-width: 150px;
   height: 84px;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
   border: 1px dashed #9aa8b8;
   border-radius: var(--r-md);

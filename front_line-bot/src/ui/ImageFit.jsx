@@ -29,7 +29,8 @@ const loadImage = (url) =>
   });
 
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
-const ratioLabel = ({ width, height }) => {
+const ratioLabel = ({ width, height, label }) => {
+  if (label) return label;
   const d = gcd(width, height);
   return `${width / d}:${height / d}`;
 };
@@ -38,8 +39,10 @@ const ratioLabel = ({ width, height }) => {
  * Resolves to the file to upload: the original when its ratio already matches the spec,
  * the adjusted file when the user fits it, or null when the user cancels.
  * Falls back to the original whenever the image cannot be inspected.
+ * always: open even when the ratio already matches (to move or zoom a picture again).
+ * original: false hides "keep original", for places where the size is required.
  */
-export async function fitImage(file, spec) {
+export async function fitImage(file, spec, { always = false, original = true } = {}) {
   if (!file || !spec || !openDialog || !/^image\/(png|jpeg|webp)$/.test(file.type)) return file;
   const url = URL.createObjectURL(file);
   let img;
@@ -51,7 +54,7 @@ export async function fitImage(file, spec) {
   }
   const want = spec.width / spec.height;
   const have = img.naturalWidth / img.naturalHeight;
-  if (Math.abs(have - want) / want <= RATIO_TOLERANCE) {
+  if (!always && Math.abs(have - want) / want <= RATIO_TOLERANCE) {
     URL.revokeObjectURL(url);
     return file;
   }
@@ -61,6 +64,7 @@ export async function fitImage(file, spec) {
       img,
       url,
       spec,
+      original,
       done: (result) => {
         URL.revokeObjectURL(url);
         resolve(result);
@@ -80,7 +84,7 @@ const stageSize = (spec) => {
 
 function FitDialog({ job, onClose }) {
   const { c } = useCopy();
-  const { file, img, url, spec } = job;
+  const { file, img, url, spec, original } = job;
   const iw = img.naturalWidth;
   const ih = img.naturalHeight;
   const canBeClear = file.type !== "image/jpeg";
@@ -202,7 +206,7 @@ function FitDialog({ job, onClose }) {
         <div className="lb-fit-footer">
           <Button onClick={() => onClose(null)}>{c("cancel")}</Button>
           <span className="lb-fit-footer-end">
-            <Button onClick={() => onClose(file)}>{c("fit_use_original")}</Button>
+            {original && <Button onClick={() => onClose(file)}>{c("fit_use_original")}</Button>}
             <Button type="primary" loading={busy} onClick={apply}>
               {c("fit_apply")}
             </Button>
