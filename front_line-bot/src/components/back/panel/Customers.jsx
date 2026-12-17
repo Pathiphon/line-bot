@@ -8,6 +8,7 @@ import configapi from "../../../config/configapi";
 import { useCopy } from "../../../ui/copy";
 import Scorebug from "../../../ui/Scorebug";
 import { fmtDate, fmtNum, limitTone } from "../../../ui/format";
+import LoadFail from "../../../ui/LoadFail";
 import { Spark } from "../../../ui/TrendChart";
 import RenewDrawer from "./RenewDrawer";
 import CustomerDrawer, { useOpenPanel } from "./CustomerDrawer";
@@ -42,7 +43,6 @@ export default function Customers() {
   const phone = screens.md === false;
 
   const load = useCallback(async () => {
-    setFailed(false);
     try {
       const [cust, pl, all] = await Promise.all([
         apiauth.get("api/subscription/customers"),
@@ -52,6 +52,7 @@ export default function Customers() {
       setRows(cust.data);
       setPlans(pl.data);
       setOwners(all.data);
+      setFailed(false);
     } catch (e) {
       setFailed(true);
     }
@@ -217,8 +218,8 @@ export default function Customers() {
 
   // First load: no zeros that read as "no customers"; the strip and filter counts wait for data.
   const pending = loading && rows.length === 0;
-  const n = (v) => (pending ? "" : v);
-  const stat = (v) => (pending ? <Sk w={48} h={30} style={{ margin: "6px 0 2px" }} /> : v);
+  const n = (v) => (pending || failed ? "" : v);
+  const stat = (v) => (failed ? "–" : pending ? <Sk w={48} h={30} style={{ margin: "6px 0 2px" }} /> : v);
 
   const filters = [
     { value: "all", label: `${c("filter_all")} ${n(counts.all)}` },
@@ -236,11 +237,11 @@ export default function Customers() {
         </div>
         <div>
           <div className="lb-strip-label">{c("stat_expiring")}</div>
-          <div className={`lb-strip-value num ${counts.expiring ? "tone-amber" : ""}`}>{stat(counts.expiring)}</div>
+          <div className={`lb-strip-value num ${counts.expiring && !failed ? "tone-amber" : ""}`}>{stat(counts.expiring)}</div>
         </div>
         <div>
           <div className="lb-strip-label">{c("stat_expired")}</div>
-          <div className={`lb-strip-value num ${counts.expired ? "tone-red" : ""}`}>{stat(counts.expired)}</div>
+          <div className={`lb-strip-value num ${counts.expired && !failed ? "tone-red" : ""}`}>{stat(counts.expired)}</div>
         </div>
         <div>
           <div className="lb-strip-label">{c("filter_disabled")}</div>
@@ -254,6 +255,8 @@ export default function Customers() {
             <Input
               className="grow"
               allowClear
+              type="search"
+              autoComplete="off"
               prefix={<SearchOutlined aria-hidden="true" />}
               placeholder={c("search_customers")}
               aria-label={c("search_customers")}
@@ -275,10 +278,7 @@ export default function Customers() {
             </div>
           )}
           {failed ? (
-            <div className="lb-empty">
-              <p>{c("error_generic")}</p>
-              <Button onClick={load}>{c("retry")}</Button>
-            </div>
+            <LoadFail title={c("cu_load_fail")} note={c("ad_load_note")} onRetry={load} />
           ) : (
             <Table
               rowKey="id"

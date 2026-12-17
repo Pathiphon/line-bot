@@ -9,7 +9,8 @@ import {
   SaveOutlined,
   UploadOutlined,
 } from "@ant-design/icons";
-import { useTranslation } from "react-i18next";
+import { useCopy } from "../../../ui/copy";
+import useSave, { saveProblem } from "../../../ui/useSave";
 import OpenNotification from "../../../Toast/OpenNotification";
 
 import config from "../../../config/configapi";
@@ -70,9 +71,9 @@ function ImageTile({
   inputName,
   onUpload,
   onDelete,
-  uploadText,
-  deleteLabel,
 }) {
+  const { c } = useCopy();
+  const deleteLabel = c("kw_del", { name: label });
   return (
     <div
       style={{
@@ -135,7 +136,7 @@ function ImageTile({
           }}
         >
           <UploadOutlined style={{ fontSize: 20 }} />
-          <span style={{ fontSize: 13 }}>{uploadText}</span>
+          <span style={{ fontSize: 13 }}>{c("ad_image_pick")}</span>
           <input
             type="file"
             accept="image/png, image/jpeg,image/webp"
@@ -151,7 +152,9 @@ function ImageTile({
 
 function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
   const URL_HOST = `${config.API_SERVER}`;
-  const { t } = useTranslation();
+  const { c } = useCopy();
+  const [saving, save] = useSave();
+  const [buttonsFailed, setButtonsFailed] = useState(false);
   const [msgErr1, setMsgErr1] = useState("");
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
@@ -166,20 +169,16 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
 
   const [imageLogo, setImageLogo] = useState({});
   const [imagePreviewLogo, setImagePreviewLogo] = useState(null);
-  const [imageLogoBackup, setImageLogoBackup] = useState({});
   const [checkimageLogo, setCheckimageLogo] = useState(false);
 
   const [imageIcon, setImageIcon] = useState({});
   const [imagePreviewIcon, setImagePreviewIcon] = useState(null);
-  const [imageIconBackup, setImageIconBackup] = useState({});
   const [checkimageIcon, setCheckimageIcon] = useState(false);
 
   const [imageFirstCard, setImageFirstCard] = useState({});
   const [imagePreviewFirstCard, setImagePreviewFirstCard] = useState(null);
-  const [imageFirstCardBackup, setImageFirstCardBackup] = useState({});
   const [checkimageFirstCard, setCheckimageFirstCard] = useState(false);
 
-  const [loading, setLoading] = useState(true);
   const [AllButton, setAllButton] = useState([]);
   const [loginButtonId, setLoginButtonId] = useState("");
   const [registerButtonId, setRegisterButtonId] = useState("");
@@ -198,8 +197,6 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
       const findone = allUser.find((obj) => {
         return obj.id === getId;
       });
-      console.log(findone);
-
       setForm(findone);
     }
   }, []);
@@ -221,19 +218,16 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
     setImagePreviewLogo(
       findone.img_logo !== null ? `${URL_HOST}${findone.img_logo}` : null,
     );
-    setImageLogoBackup(findone.img_logo);
 
     setImagePreviewIcon(
       findone.img_icon !== null ? `${URL_HOST}${findone.img_icon}` : null,
     );
-    setImageIconBackup(findone.img_icon);
 
     setImagePreviewFirstCard(
       findone.img_firstcard !== null
         ? `${URL_HOST}${findone.img_firstcard}`
         : null,
     );
-    setImageFirstCardBackup(findone.img_firstcard);
   };
 
   const clearForm = () => {
@@ -251,17 +245,14 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
 
     setImageLogo({});
     setImagePreviewLogo(null);
-    setImageLogoBackup({});
     setCheckimageLogo(false);
 
     setImageIcon({});
     setImagePreviewIcon(null);
-    setImageIconBackup({});
     setCheckimageIcon(false);
 
     setImageFirstCard({});
     setImagePreviewFirstCard(null);
-    setImageFirstCardBackup({});
     setCheckimageFirstCard(false);
 
     setPlan("trial");
@@ -275,7 +266,7 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
     if (!input.files[0]) return;
     if (tooBig(input.files[0])) {
       OpenNotification({
-        message: `${t("image_too_big", { n: IMAGE_MAX_MB })}`,
+        message: c("sv_image_big", { n: IMAGE_MAX_MB }),
         type: 3,
       });
       return;
@@ -297,7 +288,7 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
     if (!input.files[0]) return;
     if (tooBig(input.files[0])) {
       OpenNotification({
-        message: `${t("image_too_big", { n: IMAGE_MAX_MB })}`,
+        message: c("sv_image_big", { n: IMAGE_MAX_MB }),
         type: 3,
       });
       return;
@@ -319,7 +310,7 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
     if (!input.files[0]) return;
     if (tooBig(input.files[0])) {
       OpenNotification({
-        message: `${t("image_too_big", { n: IMAGE_MAX_MB })}`,
+        message: c("sv_image_big", { n: IMAGE_MAX_MB }),
         type: 3,
       });
       return;
@@ -353,13 +344,28 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
     setCheckimageFirstCard(true);
   };
 
-  const CreateUser = async () => {
-    if (username.trim() !== "" && password.length < 6) {
-      setMsgErr1("รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร");
+  const PASSWORD_MIN = 6;
+  const close = () => !saving && showModalUser();
+  // Both requests send the pictures with the form; the server removes a replaced one once the row is saved.
+  const send = (request, done) =>
+    save(async () => {
+      try {
+        await request();
+      } catch (err) {
+        setMsgErr1(err.response?.data?.code === "NAME_TAKEN" ? c("cf_taken") : saveProblem(c, err));
+        return;
+      }
+      OpenNotification({ message: done, type: 1 });
+      showModalUser();
+      get_Alluser();
+    });
+  const CreateUser = () => {
+    if (username.trim() !== "" && password.length < PASSWORD_MIN) {
+      setMsgErr1(c("cf_short", { n: PASSWORD_MIN }));
       return;
     }
     if (name === "" || username.trim() === "" || loginButtonId === "" || registerButtonId === "") {
-      setMsgErr1(`${t("fill_in_information_completely")}`);
+      setMsgErr1(c("cf_need"));
       return;
     }
     setMsgErr1("");
@@ -386,47 +392,14 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
     );
     formData.append("note", note);
 
-    await apiForm
-      .post(`api/owner/addOwner`, formData)
-      .then((res) => {
-        OpenNotification({ message: `${t("finish")}`, type: 1 });
-        showModalUser();
-        get_Alluser();
-        return res.data;
-      })
-      .catch((err) => {
-        err.response.data.status === 400
-          ? OpenNotification({
-              message: `${t("there_already_this_name")}`,
-              type: 3,
-            })
-          : OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 });
-      });
+    send(() => apiForm.post("api/owner/addOwner", formData), c("cf_added"));
   };
-  const UpdateUser = async () => {
+  const UpdateUser = () => {
     if (name === "" || loginButtonId === "" || registerButtonId === "") {
-      setMsgErr1(`${t("fill_in_information_completely")}`);
+      setMsgErr1(c("cf_need"));
       return;
     }
     setMsgErr1("");
-    try {
-      // Only an image already saved (a path string) needs removing; the server reads the path itself.
-      if (checkimageLogo && typeof imageLogoBackup === "string") {
-        await apiauth.post(`api/owner/deleteimageLogo`, { id: getId });
-      }
-    } catch (e) {}
-    try {
-      // Only an image already saved (a path string) needs removing; the server reads the path itself.
-      if (checkimageIcon && typeof imageIconBackup === "string") {
-        await apiauth.post(`api/owner/deleteimageIcon`, { id: getId });
-      }
-    } catch (e) {}
-    try {
-      // Only an image already saved (a path string) needs removing; the server reads the path itself.
-      if (checkimageFirstCard && typeof imageFirstCardBackup === "string") {
-        await apiauth.post(`api/owner/deleteimageFirstcard`, { id: getId });
-      }
-    } catch (e) {}
     const formData = new FormData();
     formData.append("id", getId);
     formData.append("img_logo", imageLogo);
@@ -447,22 +420,7 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
     formData.append("url_register", url_register);
     formData.append("buttonLoginId", loginButtonId);
     formData.append("buttonRegisId", registerButtonId);
-    await apiForm
-      .put(`api/owner/updateOwner`, formData)
-      .then((res) => {
-        OpenNotification({ message: `${t("finish")}`, type: 1 });
-        showModalUser();
-        get_Alluser();
-        return res.data;
-      })
-      .catch((err) => {
-        err.response.data.status === 400
-          ? OpenNotification({
-              message: `${t("there_already_this_name")}`,
-              type: 3,
-            })
-          : OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 });
-      });
+    send(() => apiForm.put("api/owner/updateOwner", formData), c("saved"));
   };
 
   // Plan choices come from the plans table the operator edits under Plans.
@@ -484,19 +442,13 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
   };
 
   const get_AllButton = async () => {
-    setLoading(true);
-    await apiauth
-      .get(`api/button/AllButton`)
-      .then((res) => {
-        const getallbtn = res.data;
-        if (getallbtn.length !== 0) {
-          setAllButton(getallbtn);
-        }
-      })
-      .catch((err) => {
-        OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 });
-      });
-    setLoading(false);
+    try {
+      const { data } = await apiauth.get("api/button/AllButton");
+      setAllButton(data);
+      setButtonsFailed(false);
+    } catch {
+      setButtonsFailed(true);
+    }
   };
   const onChangeDate = (date) => {
     if (date) {
@@ -518,35 +470,18 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
       style={{
         top: 24,
       }}
-      title={getId === null ? `เพิ่มลูกค้า` : `แก้ไขลูกค้า`}
+      title={c(getId === null ? "cf_add" : "cf_edit")}
       open={isModalUser}
-      onOk={showModalUser}
-      onCancel={showModalUser}
+      onCancel={close}
       width={760}
       key={0}
       footer={[
-        <Button key="cancel" onClick={showModalUser}>
-          {t("cancel")}
+        <Button key="cancel" disabled={saving} onClick={close}>
+          {c("cancel")}
         </Button>,
-        getId === null ? (
-          <Button
-            key="create"
-            type="primary"
-            icon={<SaveOutlined />}
-            onClick={CreateUser}
-          >
-            {t("save")}
-          </Button>
-        ) : (
-          <Button
-            key="update"
-            type="primary"
-            icon={<SaveOutlined />}
-            onClick={UpdateUser}
-          >
-            {t("edit")}
-          </Button>
-        ),
+        <Button key="save" type="primary" icon={<SaveOutlined />} loading={saving} onClick={getId === null ? CreateUser : UpdateUser}>
+          {c("save")}
+        </Button>,
       ]}
     >
       <div className="w-full" style={{ paddingTop: 8 }}>
@@ -554,10 +489,10 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
           <></>
         ) : (
           <section style={sectionFirst}>
-            <h3 style={sectionTitle}>แพ็กเกจและวันหมดอายุ</h3>
+            <h3 style={sectionTitle}>{c("cf_plan_title")}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-[1fr_1.4fr_auto] gap-x-3">
               <div className="lb-field min-w-0">
-                <span id="plan-select-label">Plan</span>
+                <span id="plan-select-label">{c("cf_plan")}</span>
                 <Select
                   aria-labelledby="plan-select-label"
                   style={{ width: "100%" }}
@@ -570,7 +505,7 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
                 />
               </div>
               <div className="lb-field min-w-0">
-                <span>วันหมดอายุ</span>
+                <span>{c("cf_expires")}</span>
                 <DatePicker
                   onChange={onChangeDate}
                   value={expiresDate}
@@ -580,25 +515,25 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
                 />
               </div>
               <label className="lb-field" style={{ width: 120 }}>
-                <span>จำนวนวัน</span>
+                <span>{c("cf_days")}</span>
                 <Input
                   value={expiresDateNum}
                   onChange={onChangeExpiresDateNum}
                   className="num"
                   autoComplete="off"
-                  placeholder="จำนวนวัน"
-                  addonAfter="วัน"
+                  placeholder={c("cf_days")}
+                  addonAfter={c("cf_day")}
                 />
               </label>
             </div>
             <label className="lb-field" style={{ marginBottom: 0 }}>
-              <span>{t("note")}</span>
+              <span>{c("cf_note")}</span>
               <Input.TextArea
                 name="Note"
                 rows={1}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Note"
+                placeholder={c("cf_note")}
               />
             </label>
           </section>
@@ -606,10 +541,10 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
 
         {/* account */}
         <section style={getId !== null ? sectionFirst : sectionGap}>
-          <h3 style={sectionTitle}>บัญชีลูกค้า</h3>
+          <h3 style={sectionTitle}>{c("cf_account")}</h3>
           <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-x-3">
             <label className="lb-field min-w-0">
-              <span>ชื่อเว็บ</span>
+              <span>{c("cf_site")}</span>
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -617,25 +552,25 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
               />
             </label>
             <div className="lb-field">
-              <span>{t("status")}</span>
+              <span>{c("cf_status")}</span>
               <div style={{ display: "flex", alignItems: "center", gap: 8, height: 40 }}>
                 <Switch
                   name="status"
                   checked={status}
-                  aria-label={t("status")}
+                  aria-label={c("cf_status")}
                   onChange={(e) => {
                     setStatus(!status);
                   }}
                 />
                 <span style={{ color: "var(--ink-500)", whiteSpace: "nowrap" }}>
-                  {status ? "เปิดใช้งาน" : "ปิดใช้งาน"}
+                  {c(status ? "cf_on" : "cf_off")}
                 </span>
               </div>
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3">
             <label className="lb-field min-w-0" style={{ marginBottom: 0 }}>
-              <span>Username</span>
+              <span>{c("cf_username")}</span>
               <Input
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
@@ -643,11 +578,11 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
               />
             </label>
             <label className="lb-field min-w-0" style={{ marginBottom: 0 }}>
-              <span>Password</span>
+              <span>{c("cf_password")}</span>
               <Input
                 type="password"
                 autoComplete="new-password"
-                placeholder={getId === null ? "อย่างน้อย 6 ตัวอักษร" : "เว้นว่างไว้ = ใช้รหัสเดิม"}
+                placeholder={getId === null ? c("cf_pw_new", { n: PASSWORD_MIN }) : c("cf_pw_keep")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
@@ -657,55 +592,49 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
 
         {/* images */}
         <section style={sectionGap}>
-          <h3 style={sectionTitle}>{t("image")}</h3>
+          <h3 style={sectionTitle}>{c("cf_images")}</h3>
           <div className="grid grid-cols-1 sm:grid-cols-[1fr_1.6fr_1.6fr] gap-3">
             <ImageTile
-              label={t("icon")}
+              label={c("ln_icon")}
               hint={<span className="num">512x512</span>}
               preview={imagePreviewIcon}
               square
               inputName="icongame"
               onUpload={handleUploadImageIcon}
               onDelete={handleDelIcon}
-              uploadText={t("select_image_file")}
-              deleteLabel={`ลบ ${t("icon")}`}
             />
             <ImageTile
-              label="Logo"
+              label={c("ln_logo")}
               hint={<span className="num">16:9</span>}
               preview={imagePreviewLogo}
               inputName="imagedriving"
               onUpload={handleUploadImageLogo}
               onDelete={handleDelLogo}
-              uploadText={t("select_image_file")}
-              deleteLabel="ลบ Logo"
             />
             <ImageTile
-              label="รูปแรก"
+              label={c("cf_first")}
               hint={<span className="num">16:9</span>}
               preview={imagePreviewFirstCard}
               inputName="imagedriving"
               onUpload={handleUploadImageFirstCard}
               onDelete={handleDelFirstCard}
-              uploadText={t("select_image_file")}
-              deleteLabel="ลบรูปแรก"
             />
           </div>
         </section>
 
         {/* flex look */}
         <section style={sectionGap}>
-          <h3 style={sectionTitle}>หน้าตา Flex</h3>
+          <h3 style={sectionTitle}>{c("cf_look")}</h3>
           <div className="grid grid-cols-[auto_1fr] gap-x-3">
             <div className="lb-field">
-              <span>ธีมสี</span>
+              <span>{c("cf_color")}</span>
               <label className="lb-field-box" style={colorBox}>
                 <input
                   type="color"
                   onChange={(e) => setThemeColor(e.target.value)}
                   name="favcolor"
                   value={themeColor}
-                  aria-label="ธีมสี"
+                  aria-label={c("cf_color")}
                   style={colorSwatch}
                 />
                 <span className="num" style={colorValue}>
@@ -714,7 +643,7 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
               </label>
             </div>
             <div className="lb-field min-w-0">
-              <span id="language-select-label">ภาษา</span>
+              <span id="language-select-label">{c("cf_lang")}</span>
               <LanguageSelect
                 aria-labelledby="language-select-label"
                 value={language}
@@ -723,30 +652,30 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
             </div>
           </div>
           <label className="lb-field">
-            <span>หัวข้อ</span>
+            <span>{c("cf_head")}</span>
             <Input.TextArea
               name="header_txt"
               rows={1}
               value={header_txt}
               onChange={(e) => setHeader_txt(e.target.value)}
-              placeholder="หัวข้อ"
+              placeholder={c("cf_head")}
             />
           </label>
           <label className="lb-field" style={{ marginBottom: 0 }}>
-            <span>เนื้อหา</span>
+            <span>{c("cf_body")}</span>
             <Input.TextArea
               name="contant_txt"
               rows={5}
               value={contant_txt}
               onChange={(e) => setContant_txt(e.target.value)}
-              placeholder="เนื้อหา"
+              placeholder={c("cf_body")}
             />
           </label>
         </section>
 
         {/* links and buttons */}
         <section style={sectionGap}>
-          <h3 style={sectionTitle}>ลิงก์และปุ่ม</h3>
+          <h3 style={sectionTitle}>{c("cf_links")}</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3">
             <label className="lb-field min-w-0">
               <span>Login URL</span>
@@ -758,29 +687,39 @@ function Adduser({ isModalUser, showModalUser, getId, get_Alluser, allUser }) {
             </label>
 
             <div className="lb-field min-w-0" style={{ marginBottom: 0 }}>
-              <span id="login-button-select-label">Login Button</span>
+              <span id="login-button-select-label">{c("cf_btn_login")}</span>
               <ImageOptionSelect
                 aria-labelledby="login-button-select-label"
                 value={loginButtonId}
                 onChange={(value) => setLoginButtonId(value)}
                 items={AllButton}
                 src={(item) => `${URL_HOST}${item.img_button}`}
-                alt={() => "login button"}
+                alt={(item) => c("bt_alt", { n: AllButton.indexOf(item) + 1 })}
               />
             </div>
 
             <div className="lb-field min-w-0" style={{ marginBottom: 0 }}>
-              <span id="register-button-select-label">Register Button</span>
+              <span id="register-button-select-label">{c("cf_btn_reg")}</span>
               <ImageOptionSelect
                 aria-labelledby="register-button-select-label"
                 value={registerButtonId}
                 onChange={(value) => setRegisterButtonId(value)}
                 items={AllButton}
                 src={(item) => `${URL_HOST}${item.img_button}`}
-                alt={() => "register button"}
+                alt={(item) => c("bt_alt", { n: AllButton.indexOf(item) + 1 })}
               />
             </div>
           </div>
+          {buttonsFailed && (
+            <div className="lb-field" style={{ margin: "8px 0 0" }}>
+              <small className="lb-field-err" role="alert">
+                {c("cf_buttons_fail")}{" "}
+                <Button type="link" size="small" onClick={get_AllButton}>
+                  {c("retry")}
+                </Button>
+              </small>
+            </div>
+          )}
         </section>
       </div>
       {msgErr1 ? (

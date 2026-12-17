@@ -1,16 +1,16 @@
-import React, { useState, useEffect } from "react";
-import { IMAGE_MAX_MB, tooBig } from "../../../ui/upload";
+import React, { useCallback, useEffect, useState } from "react";
+import { imgUrl, onImgError } from "../../../ui/picture";
+import { Button } from "antd";
+import { DeleteOutlined, SaveOutlined, UploadOutlined } from "@ant-design/icons";
 import OpenNotification from "../../../Toast/OpenNotification";
 import apiForm from "../../../config/apiForm";
-import { useTranslation } from "react-i18next";
 import apiauth from "../../../config/apiauth";
-import { Button } from "antd";
+import { confirmDelete } from "../../../ui/confirm";
+import { useCopy } from "../../../ui/copy";
+import LoadFail from "../../../ui/LoadFail";
 import Table from "../../../ui/SkTable";
-import { DeleteOutlined, SaveOutlined, UploadOutlined } from "@ant-design/icons";
-import imageEmpty from "../../../image/emptyimg.png";
-import config from "../../../config/configapi";
-import { LazyLoadImage } from "react-lazy-load-image-component";
-import Swal from "sweetalert2";
+import { IMAGE_MAX_MB, tooBig } from "../../../ui/upload";
+import useSave, { saveProblem } from "../../../ui/useSave";
 
 const dropzoneStyle = {
   position: "relative",
@@ -29,225 +29,130 @@ const dropzoneStyle = {
   cursor: "pointer",
 };
 
-function ButtonSetting() {
-  const { t } = useTranslation();
-  const URL_HOST = `${config.API_SERVER}`;
-  const [AllButton, setAllButton] = useState([]);
-  const [imageButton, setImageButton] = useState({});
-  const [imagePreviewButton, setImagePreviewButton] = useState(null);
+// /admin/buttonsetting: the pictures a customer's Flex buttons can use.
+export default function ButtonSetting() {
+  const { c } = useCopy();
+  const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [picture, setPicture] = useState(null); // { file, url } once one is chosen
+  const [error, setError] = useState("");
+  const [saving, save] = useSave();
 
-  useEffect(() => {
-    get_AllButton();
-  }, []);
-  const CreateButton = async () => {
-    if (imagePreviewButton === null) {
-      OpenNotification({
-        message: `${t("fill_in_information_completely")}`,
-        type: 4,
-      });
-      return;
-    }
-    const formData = new FormData();
-    formData.append("img_button", imageButton);
-
-    await apiForm
-      .post(`api/button/addButton`, formData)
-      .then((res) => {
-        OpenNotification({ message: `${t("finish")}`, type: 1 });
-        get_AllButton();
-        return res.data;
-      })
-      .catch((err) => {
-        OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 });
-      });
-  };
-  const get_AllButton = async () => {
-    setImageButton({});
-    setImagePreviewButton(null);
-    setAllButton([]);
+  const load = useCallback(async () => {
     setLoading(true);
-    await apiauth
-      .get(`api/button/AllButton`)
-      .then((res) => {
-        const getallbtn = res.data;
-        if (getallbtn.length !== 0) {
-          setAllButton(getallbtn);
-        }
-      })
-      .catch((err) => {
-        OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 });
-      });
+    try {
+      const { data } = await apiauth.get("api/button/AllButton");
+      setList(data);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
     setLoading(false);
-  };
-  const handleUploadImageButton = (e) => {
-    if (tooBig(e.target.files[0])) {
-      OpenNotification({
-        message: `${t("image_too_big", { n: IMAGE_MAX_MB })}`,
-        type: 3,
-      });
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const pick = (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    if (tooBig(file)) {
+      OpenNotification({ message: c("sv_image_big", { n: IMAGE_MAX_MB }), type: 3 });
       return;
     }
-    const file = e.target.files[0];
     const reader = new FileReader();
-    reader.onloadend = () => {
-      setImageButton(file);
-      setImagePreviewButton(reader.result);
-    };
+    reader.onloadend = () => setPicture({ file, url: reader.result });
     reader.readAsDataURL(file);
   };
-  const handleDelButton = (e) => {
-    setImageButton({});
-    setImagePreviewButton(null);
+  const clear = () => {
+    setPicture(null);
+    setError("");
+  };
+  const submit = () =>
+    save(async () => {
+      setError("");
+      const form = new FormData();
+      form.append("img_button", picture.file);
+      try {
+        await apiForm.post("api/button/addButton", form);
+      } catch (err) {
+        setError(saveProblem(c, err));
+        return;
+      }
+      OpenNotification({ message: c("bt_added"), type: 1 });
+      setPicture(null);
+      await load();
+    });
+
+  const remove = async (id) => {
+    if (!(await confirmDelete(c, { title: c("bt_del_t"), text: c("ad_del_gone") }))) return;
+    try {
+      await apiauth.delete(`api/button/deleteButton/${id}`);
+      OpenNotification({ message: c("ad_did_del"), type: 1 });
+      load();
+    } catch {
+      OpenNotification({ message: c("ad_del_fail"), type: 4 });
+    }
   };
 
-  const columns_allbtn = [
+  const placeOf = (row) => list.indexOf(row) + 1;
+  const columns = [
     {
-      title: `ปุ่ม`,
+      title: c("bt_col"),
       dataIndex: "img_button",
-      render: (img_button) => (
-        <LazyLoadImage
-          alt="ปุ่ม Flex"
-          className="h-12 object-contain m-0 rounded-md"
-          src={
-            `${URL_HOST}${img_button}` !== null
-              ? `${URL_HOST}${img_button}`
-              : null && img_button !== null
-                ? `${URL_HOST}${img_button}`
-                : imageEmpty
-          }
-          onError={({ currentTarget }) => {
-            currentTarget.onerror =
-              `${URL_HOST}${img_button}` !== null
-                ? `${URL_HOST}${img_button}`
-                : null; // prevents looping
-            currentTarget.src = imageEmpty;
-          }}
-        />
+      render: (img, row) => (
+        <img src={imgUrl(img)} onError={onImgError} alt={c("bt_alt", { n: placeOf(row) })} loading="lazy" style={{ height: 48, maxWidth: "100%", objectFit: "contain", borderRadius: 6 }} />
       ),
     },
-
     {
-      title: `${t("management")}`,
+      title: c("bt_manage"),
+      key: "actions",
       align: "right",
-      width: 120,
-      dataIndex: "id",
-      key: "id",
-      render: (id, allBtn) => (
+      width: 96,
+      render: (_, row) => (
         <div className="lb-row-actions">
-          <Button
-            type="text"
-            size="small"
-            danger
-            icon={<DeleteOutlined />}
-            aria-label="ลบปุ่มนี้"
-            title="ลบปุ่มนี้"
-            onClick={() => showDeleteConfirm(id, allBtn)}
-          />
+          <Button type="text" size="small" danger icon={<DeleteOutlined />} aria-label={c("bt_del", { n: placeOf(row) })} onClick={() => remove(row.id)} />
         </div>
       ),
     },
   ];
-  const showDeleteConfirm = (id, allBtn) => {
-    Swal.fire({
-      title: `ลบปุ่มนี้`,
-      //   text: "ลบปุ่มนี้",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: `${t("confirm_deletion")}`,
-      cancelButtonText: `${t("cancel")}`,
-    }).then(async (result) => {
-      if (result.isConfirmed) {
-        try {
-          await apiauth
-            .delete(`api/button/deleteButton/${id}`)
-            .then(async () => {
-              // The server removes the button's picture with the button.
-              OpenNotification({
-                message: `${t("deleted_successfully")}`,
-                type: 1,
-              });
-              get_AllButton();
-            });
-        } catch (e) {
-          OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 });
-        }
-      }
-    });
-  };
+
   return (
     <div>
-      <section
-        aria-label="เพิ่มปุ่ม Flex"
-        style={{
-          padding: 16,
-          marginBottom: 16,
-          border: "1px solid var(--line)",
-          borderRadius: 10,
-          background: "var(--surface-sunk)",
-        }}
-      >
-        <div
-          className="flex items-center justify-between"
-          style={{ gap: 8, marginBottom: 8 }}
-        >
-          <span style={{ fontSize: 15, fontWeight: 600 }}>เพิ่มปุ่ม Flex</span>
-          <Button
-            type="text"
-            size="small"
-            danger
-            icon={<DeleteOutlined />}
-            aria-label="ล้างรูปที่เลือก"
-            title="ล้างรูปที่เลือก"
-            onClick={handleDelButton}
-          />
+      <section aria-label={c("bt_add")} style={{ padding: 16, marginBottom: 16, border: "1px solid var(--line)", borderRadius: 10, background: "var(--surface-sunk)" }}>
+        <div className="flex items-center justify-between" style={{ gap: 8, marginBottom: 8, minHeight: 32 }}>
+          <span style={{ fontSize: 15, fontWeight: 600 }}>{c("bt_add")}</span>
+          {picture && <Button type="text" size="small" danger icon={<DeleteOutlined />} aria-label={c("bt_clear")} title={c("bt_clear")} disabled={saving} onClick={clear} />}
         </div>
-
+        {error && (
+          <div className="lb-auth-error" role="alert">
+            {error}
+          </div>
+        )}
         <div className="flex flex-col sm:flex-row sm:items-center" style={{ gap: 16 }}>
           <div className="flex items-center justify-center" style={{ flex: "1 1 auto", minWidth: 0 }}>
-            {imagePreviewButton ? (
-              <img
-                className="rounded-sm h-20"
-                src={imagePreviewButton && imagePreviewButton}
-                alt="nice2"
-              />
+            {picture ? (
+              <img className="rounded-sm h-20" style={{ maxWidth: "100%", objectFit: "contain" }} src={picture.url} alt={c("bt_preview")} />
             ) : (
-              <label style={dropzoneStyle}>
+              <label style={dropzoneStyle} className="lb-field-box">
                 <UploadOutlined style={{ fontSize: 20 }} aria-hidden="true" />
-                <span>{t("select_image_file")}</span>
-                <input
-                  type="file"
-                  accept="image/png, image/jpeg,image/webp"
-                  className="lb-visually-hidden"
-                  name="imagedriving"
-                  onChange={handleUploadImageButton}
-                />
+                <span>{c("ad_image_pick")}</span>
+                <input type="file" accept="image/png, image/jpeg, image/webp" className="lb-visually-hidden" onChange={pick} />
               </label>
             )}
           </div>
-          <Button type="primary" icon={<SaveOutlined />} onClick={CreateButton}>
-            {t("save")}
+          <Button type="primary" icon={<SaveOutlined />} loading={saving} disabled={!picture} onClick={submit}>
+            {c("save")}
           </Button>
         </div>
       </section>
-      <Table
-        size="middle"
-        scroll={{
-          x: 800,
-        }}
-        pagination={{ pageSize: 15 }}
-        rowKey="id"
-        columns={columns_allbtn}
-        dataSource={AllButton}
-        locale={{
-          emptyText: <div className="lb-empty">ยังไม่มีปุ่ม Flex</div>,
-        }}
-        loading={loading}
-      />
+      {failed ? (
+        <LoadFail title={c("bt_load_fail")} note={c("ad_load_note")} onRetry={load} />
+      ) : (
+        <Table size="middle" pagination={list.length > 15 ? { pageSize: 15 } : false} rowKey="id" columns={columns} dataSource={list} loading={loading} locale={{ emptyText: <div className="lb-empty">{c("bt_none")}</div> }} />
+      )}
     </div>
   );
 }
-
-export default ButtonSetting;

@@ -26,8 +26,6 @@
     "react-countdown": "^2.3.5",
     "react-dom": "^18.2.0",
     "react-fast-marquee": "^1.6.5",
-    "react-gesture-responder": "^2.1.0",
-    "react-grid-dnd": "^2.1.2",
     "react-i18next": "^15.0.1",
     "react-lazy-load-image-component": "^1.6.0",
     "react-router-dom": "^6.22.2",

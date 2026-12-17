@@ -1,7 +1,11 @@
-import React, { useEffect, useState } from "react";
-import { Button, Input, message } from "antd";
+import React, { useCallback, useEffect, useState } from "react";
+import { Button, Input } from "antd";
 import apiauth from "../../../config/apiauth";
+import OpenNotification from "../../../Toast/OpenNotification";
 import { useCopy } from "../../../ui/copy";
+import LoadFail from "../../../ui/LoadFail";
+import { PageSkeleton } from "../../../ui/Skeleton";
+import useSave, { saveProblem } from "../../../ui/useSave";
 import { Panel } from "../../../ui/AppShell";
 import { lineUrl } from "../../front/useContactUrl";
 
@@ -9,21 +13,29 @@ export default function RenewalSettings() {
   const { c } = useCopy();
   const [form, setForm] = useState({ renewal_instructions: "", contact_line_id: "" });
   const [saved, setSaved] = useState(null);
-  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, save] = useSave();
 
-  useEffect(() => {
-    apiauth
-      .get("api/subscription/settings")
-      .then((res) => {
-        setForm(res.data);
-        setSaved(res.data);
-      })
-      .catch(() => message.error(c("error_generic")));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const load = useCallback(async () => {
+    try {
+      const { data } = await apiauth.get("api/subscription/settings");
+      setForm(data);
+      setSaved(data);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
   }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (failed) return <LoadFail title={c("st_load_fail")} note={c("ad_load_note")} onRetry={load} />;
+  if (!saved) return <PageSkeleton />;
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
-  const dirty = saved && JSON.stringify(saved) !== JSON.stringify(form);
+  const dirty = JSON.stringify(saved) !== JSON.stringify(form);
   const contactUrl = lineUrl(form.contact_line_id);
   const shownUrl = (() => {
     const bare = contactUrl.replace(/^https?:\/\//, "");
@@ -34,18 +46,18 @@ export default function RenewalSettings() {
     }
   })();
 
-  const save = async () => {
-    setBusy(true);
-    try {
-      const res = await apiauth.put("api/subscription/settings", form);
-      setForm(res.data);
-      setSaved(res.data);
-      message.success(c("saved"));
-    } catch (e) {
-      message.error(c("error_generic"));
-    }
-    setBusy(false);
-  };
+  const submit = () =>
+    save(async () => {
+      setError("");
+      try {
+        const { data } = await apiauth.put("api/subscription/settings", form);
+        setForm(data);
+        setSaved(data);
+        OpenNotification({ message: c("saved"), type: 1 });
+      } catch (err) {
+        setError(saveProblem(c, err));
+      }
+    });
 
   return (
     <div className="lb-grid-main">
@@ -89,7 +101,12 @@ export default function RenewalSettings() {
         </Panel>
 
         <div>
-          <Button type="primary" onClick={save} loading={busy} disabled={!dirty}>
+          {error && (
+            <div className="lb-auth-error" role="alert">
+              {error}
+            </div>
+          )}
+          <Button type="primary" onClick={submit} loading={busy} disabled={!dirty}>
             {c("save")}
           </Button>
         </div>

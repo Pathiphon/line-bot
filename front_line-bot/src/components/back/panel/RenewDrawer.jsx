@@ -1,8 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Button, Checkbox, DatePicker, Drawer, Input, InputNumber, Radio, Segmented, message } from "antd";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button, Checkbox, DatePicker, Drawer, Input, InputNumber, Radio, Segmented } from "antd";
 import dayjs from "dayjs";
 import apiauth from "../../../config/apiauth";
+import OpenNotification from "../../../Toast/OpenNotification";
 import { useCopy } from "../../../ui/copy";
+import LoadFail from "../../../ui/LoadFail";
+import useSave, { saveProblem } from "../../../ui/useSave";
 import Scorebug from "../../../ui/Scorebug";
 import { PlanOverflow } from "../../../ui/overPlan";
 import { fmtBaht, fmtDate } from "../../../ui/format";
@@ -34,11 +37,25 @@ export default function RenewDrawer({ customer, plans, open, onClose, onSaved })
   const [planOnly, setPlanOnly] = useState(false);
   const [amount, setAmount] = useState(null);
   const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, hold] = useSave();
   const [error, setError] = useState("");
   const [adjustDate, setAdjustDate] = useState(null);
   const [adjustNote, setAdjustNote] = useState("");
   const [history, setHistory] = useState([]);
+  const [historyFailed, setHistoryFailed] = useState(false);
+
+  const latest = useRef(0); // only the customer opened last may fill the history
+  const loadHistory = useCallback(async () => {
+    const turn = ++latest.current;
+    try {
+      const { data } = await apiauth.get(`api/subscription/customers/${customer.id}`);
+      if (turn !== latest.current) return;
+      setHistory(data.history || []);
+      setHistoryFailed(false);
+    } catch {
+      if (turn === latest.current) setHistoryFailed(true);
+    }
+  }, [customer]);
 
   const plan = choices.find((p) => p.code === code);
 
@@ -57,10 +74,9 @@ export default function RenewDrawer({ customer, plans, open, onClose, onSaved })
     setError("");
     setAdjustDate(customer.expires_at ? dayjs(customer.expires_at) : null);
     setAdjustNote("");
-    apiauth
-      .get(`api/subscription/customers/${customer.id}`)
-      .then((res) => setHistory(res.data.history || []))
-      .catch(() => setHistory([]));
+    setHistory([]);
+    setHistoryFailed(false);
+    loadHistory();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, customer]);
 
@@ -89,18 +105,18 @@ export default function RenewDrawer({ customer, plans, open, onClose, onSaved })
     return [...base.map((d) => ({ value: d, label: `${d} ${c("days")}` })), { value: "custom", label: c("custom") }];
   }, [plan, c]);
 
-  const run = async (request, okText) => {
-    setBusy(true);
-    setError("");
-    try {
-      await request();
-      message.success(okText);
+  const run = (request, okText) =>
+    hold(async () => {
+      setError("");
+      try {
+        await request();
+      } catch (err) {
+        setError(err.response?.data?.message || saveProblem(c, err));
+        return;
+      }
+      OpenNotification({ message: okText, type: 1 });
       onSaved();
-    } catch (err) {
-      setError(err.response?.data?.message || c("error_generic"));
-    }
-    setBusy(false);
-  };
+    });
 
   const save = () =>
     mode === "renew"
@@ -131,13 +147,13 @@ export default function RenewDrawer({ customer, plans, open, onClose, onSaved })
   return (
     <Drawer
       open={open}
-      onClose={onClose}
-      width={window.innerWidth < 560 ? "100%" : 480}
+      onClose={() => !busy && onClose()}
+      width="min(480px, 100vw)"
       title={c("renew_title")}
       destroyOnClose
       footer={
         <div className="lb-drawer-foot">
-          <Button onClick={onClose}>{c("cancel")}</Button>
+          <Button disabled={busy} onClick={onClose}>{c("cancel")}</Button>
           <Button
             type="primary"
             onClick={save}
@@ -274,6 +290,7 @@ export default function RenewDrawer({ customer, plans, open, onClose, onSaved })
           </>
         )}
 
+        {historyFailed && <LoadFail title={c("hs_load_fail")} onRetry={loadHistory} />}
         {history.length > 0 && (
           <div className="lb-drawer-history">
             <h3>{c("history_title")}</h3>

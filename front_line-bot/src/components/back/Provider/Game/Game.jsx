@@ -1,163 +1,128 @@
-import React, { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { imgUrl, onImgError } from "../../../../ui/picture";
+import { useNavigate, useParams } from "react-router-dom";
 import { Button } from "antd";
-import { PageSkeleton } from "../../../../ui/Skeleton";
-import { ArrowLeftOutlined, PlusOutlined } from "@ant-design/icons";
-import API_URL from "../../../../config/api";
-import config from "../../../../config/configapi";
-import imageEmpty from "../../../../image/emptyimg.png";
-import { LazyLoadImage } from "react-lazy-load-image-component";
-
-import DraggableImageGrid from "./DraggableImageGrid";
-import OpenNotification from "../../../../Toast/OpenNotification";
-import { useTranslation } from "react-i18next";
+import { ArrowLeftOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
 import apiauth from "../../../../config/apiauth";
+import OpenNotification from "../../../../Toast/OpenNotification";
+import { confirmDelete } from "../../../../ui/confirm";
+import { useCopy } from "../../../../ui/copy";
+import LoadFail from "../../../../ui/LoadFail";
+import { PageSkeleton } from "../../../../ui/Skeleton";
+import { moveTo } from "../../../owner/Game/gameLib";
+import { Place, SortList, SortRow } from "../../../owner/Game/parts";
+import AddGameModal from "./AddGameModal";
+import "../../catalog.css";
 
-function Game() {
-  const {t} = useTranslation();
-  let { providerId } = useParams();
+// /admin/provider/:providerId: the games of one provider, in order. Only a card's number moves it, so
+// swiping over the cards on a phone just scrolls.
+export default function Game() {
+  const { c } = useCopy();
+  const { providerId } = useParams();
   const navigate = useNavigate();
-  const URL_HOST = `${config.API_SERVER}`;
-  const [allCamp, setAllCamp] = useState({});
-  const [allGame, setAllGame] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [isModalGame, setIsModalGame] = useState(false);
-  const [gameId, setGameId] = useState(null);
+  const [provider, setProvider] = useState(null);
+  const [games, setGames] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [editing, setEditing] = useState(null); // a game, or {} for a new one
+  const order = useRef([]); // the ids in the last order the server has, to return to when a save fails
 
-  useEffect(() => {
-    get_AllCamp();
-    get_AllGame();
-  }, []);
-  const get_AllCamp = async () => {
-    await apiauth.get(`api/game_provider/OneProviderAdmin/${providerId}`)
-      .then((res) => {
-        const getallprovider = res.data;
-        if (getallprovider.length !== 0) {
-          setAllCamp(getallprovider);
-        }
-      })
-      .catch((err) => {
-        console.log(err);
-      });
-  };
-  const get_AllGame = async () => {
-    setAllGame([]);
-    setLoading(true);
-    await apiauth.get(`api/game/allGameAdmin/${providerId}`)
-      .then((res) => {
-        const getallgame = res.data;
-        if (getallgame.length !== 0) {
-          setAllGame(getallgame);
-        }
-      })
-      .catch((err) => {
-        OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 });
-      });
-    setLoading(false);
-  };
-  const showModal = () => {
-    setGameId(null);
-    setIsModalGame(!isModalGame);
-  };
-
-  const handleOrderChange = async (newOrder) => {
+  const load = useCallback(async () => {
     try {
-      const updatedItems = newOrder.map((item, index) => ({
-        id: item.id,
-        order: index + 1,
-      }));   
-      await apiauth.put(`api/game/updateOrderGame`, updatedItems).then((res) => {
-        get_AllGame();
-      });
-    } catch (error) {
-      OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 });
+      const [one, all] = await Promise.all([
+        apiauth.get(`api/game_provider/OneProviderAdmin/${providerId}`),
+        apiauth.get(`api/game/allGameAdmin/${providerId}`),
+      ]);
+      order.current = all.data.map((g) => g.id);
+      setProvider(one.data || {});
+      setGames(all.data);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  }, [providerId]);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const back = (
+    <Button icon={<ArrowLeftOutlined />} onClick={() => navigate("/admin/provider")}>
+      {c("ad_prov_back")}
+    </Button>
+  );
+  if (failed) {
+    return (
+      <>
+        {back}
+        <LoadFail title={c("ad_game_load_fail")} note={c("ad_load_note")} onRetry={load} />
+      </>
+    );
+  }
+  if (!games) return <PageSkeleton />;
+
+  const move = async (from, to) => {
+    if (from === to) return;
+    const next = moveTo(games, from, to);
+    setGames(next);
+    try {
+      await apiauth.put("api/game/updateOrderGame", next.map((g, i) => ({ id: g.id, order: i + 1 })));
+      order.current = next.map((g) => g.id);
+    } catch {
+      setGames((now) => [...now].sort((a, b) => order.current.indexOf(a.id) - order.current.indexOf(b.id)));
+      OpenNotification({ message: c("ad_order_fail"), type: 4 });
+    }
+  };
+  const remove = async (g) => {
+    if (!(await confirmDelete(c, { title: c("ad_game_del_t", { name: g.game_name }), text: c("ad_del_gone") }))) return;
+    try {
+      await apiauth.delete(`api/game/deleteGame/${g.id}`);
+      OpenNotification({ message: c("ad_did_del"), type: 1 });
+      load();
+    } catch {
+      OpenNotification({ message: c("ad_del_fail"), type: 4 });
     }
   };
 
   return (
     <div>
-      <div style={{ marginBottom: 16 }}>
-        <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(-1)}>
-          {t("back")}
+      {editing && <AddGameModal game={editing.id ? editing : null} providerId={providerId} onClose={() => setEditing(null)} onSaved={load} />}
+      {back}
+      <div className="lb-cat-head">
+        <img src={imgUrl(provider.img_provider)} onError={onImgError} alt="" />
+        <div>
+          <h2>{provider.provider_name}</h2>
+          <p>
+            {c("ad_games_n", { n: games.length })} · {c("ad_order_hint")}
+          </p>
+        </div>
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing({})}>
+          {c("ad_game_add")}
         </Button>
       </div>
-      {loading ? (
-        <PageSkeleton rows={5} />
-      ) : (
-        <div>
-          <div
-            className="flex flex-wrap items-center"
-            style={{ gap: 16, marginBottom: 16 }}
-          >
-            <div style={{ flex: "none" }}>
-              <LazyLoadImage
-                alt={allCamp.provider_name}
-                className="h-16 w-16 object-contain m-0 rounded-md"
-                src={
-                  `${URL_HOST}${allCamp.img_provider}` !== null
-                    ? `${URL_HOST}${allCamp.img_provider}`
-                    : null && allCamp.img_provider !== null
-                    ? `${URL_HOST}${allCamp.img_provider}`
-                    : imageEmpty
-                }
-                onError={({ currentTarget }) => {
-                  currentTarget.onerror =
-                    `${URL_HOST}${allCamp.img_provider}` !== null
-                      ? `${URL_HOST}${allCamp.img_provider}`
-                      : null; // prevents looping
-                  currentTarget.src = imageEmpty;
-                }}
-              />
-            </div>
-
-            <div style={{ flex: "1 1 200px", minWidth: 0 }}>
-              <h2
-                className="truncate"
-                style={{ fontSize: 16, fontWeight: 600, margin: 0 }}
-              >
-                {allCamp.provider_name}
-              </h2>
-              <p style={{ margin: "2px 0 0", fontSize: 13, color: "var(--ink-400)" }}>
-                {t("all_games")}{" "}
-                <b className="num" style={{ color: "var(--ink-900)" }}>
-                  {allGame.length}
-                </b>
-                {" · "}ลากการ์ดเพื่อจัดลำดับ
-              </p>
-            </div>
-
-            <Button type="primary" icon={<PlusOutlined />} onClick={showModal}>
-              {t("add_games")}
-            </Button>
-          </div>
-
-          <div
-            style={{
-              padding: 8,
-              borderRadius: 10,
-              border: "1px solid var(--line)",
-              background: "var(--surface-sunk)",
-            }}
-          >
-            {allGame.length === 0 ? (
-              <div className="lb-empty">ยังไม่มีเกมในค่ายนี้</div>
-            ) : null}
-            <DraggableImageGrid
-              allGame={allGame}
-              onOrderChange={handleOrderChange}
-              isModalGame={isModalGame}
-              showModal={showModal}
-              get_AllGame={get_AllGame}
-              gameId={gameId}
-              providerId={providerId}
-              setGameId={setGameId}
-              setIsModalGame={setIsModalGame}
-            />
-          </div>
-        </div>
-      )}
+      {games.length === 0 && <div className="lb-empty">{c("ad_game_none")}</div>}
+      <div className="lb-cat-grid" data-sortlist>
+        <SortList grid ids={games.map((g) => g.id)} onMove={move}>
+          {games.map((g, i) => (
+            <SortRow key={g.id} id={g.id} disabled={games.length < 2} className="lb-cat-game">
+              {({ handle }) => (
+                <>
+                  <img src={imgUrl(g.img_game)} onError={onImgError} alt="" loading="lazy" />
+                  <Place handle={handle} place={i + 1} total={games.length} disabled={games.length < 2} label={c("gp_order_of", { name: g.game_name })} tip={c("gp_order_tip")} onPlace={(to) => move(i, to - 1)} />
+                  <b>{g.game_name}</b>
+                  <div className="lb-cat-foot">
+                    <span title={c("ad_game_color")}>
+                      <i style={{ background: g.hex_color }} aria-hidden="true" />
+                      <span className="num">{g.hex_color}</span>
+                    </span>
+                    {g.status !== 0 && <span className="lb-tag">{c("ad_off")}</span>}
+                    <Button type="text" size="small" icon={<EditOutlined />} aria-label={c("ad_edit_of", { name: g.game_name })} onClick={() => setEditing(g)} />
+                    <Button type="text" size="small" danger icon={<DeleteOutlined />} aria-label={c("kw_del", { name: g.game_name })} onClick={() => remove(g)} />
+                  </div>
+                </>
+              )}
+            </SortRow>
+          ))}
+        </SortList>
+      </div>
     </div>
   );
 }
-
-export default Game;

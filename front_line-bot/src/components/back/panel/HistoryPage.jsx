@@ -1,10 +1,12 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Input, Segmented } from "antd";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Grid, Input, Segmented } from "antd";
 import Table from "../../../ui/SkTable";
 import { SearchOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import apiauth from "../../../config/apiauth";
 import { useCopy } from "../../../ui/copy";
+import LoadFail from "../../../ui/LoadFail";
+import RowCards from "../../../ui/RowCards";
 import { fmtBaht, fmtDate, fmtDateTime } from "../../../ui/format";
 import { describeHistory } from "../../../ui/history";
 
@@ -16,16 +18,28 @@ export default function HistoryPage() {
   const [loading, setLoading] = useState(true);
   const [range, setRange] = useState("30");
   const [query, setQuery] = useState("");
+  const [failed, setFailed] = useState(false);
+  const phone = Grid.useBreakpoint().md === false;
+  const latest = useRef(0); // only the last range asked for may fill the table
 
-  useEffect(() => {
+  const load = useCallback(async () => {
+    const turn = ++latest.current;
     setLoading(true);
     const from = range === "all" ? undefined : dayjs().subtract(Number(range), "day").format("YYYY-MM-DD");
-    apiauth
-      .get("api/subscription/history", { params: { from, limit: 1000 } })
-      .then((res) => setRows(res.data))
-      .catch(() => setRows([]))
-      .finally(() => setLoading(false));
+    try {
+      const { data } = await apiauth.get("api/subscription/history", { params: { from, limit: 1000 } });
+      if (turn !== latest.current) return;
+      setRows(data);
+      setFailed(false);
+    } catch {
+      if (turn !== latest.current) return;
+      setFailed(true);
+    }
+    setLoading(false);
   }, [range]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -35,7 +49,7 @@ export default function HistoryPage() {
   const total = shown.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
 
   const columns = [
-    { title: c("col_when"), dataIndex: "createdAt", render: (v) => <span className="num">{fmtDateTime(v, lang)}</span>, width: 170 },
+    { title: c("col_when"), key: "when", dataIndex: "createdAt", render: (v) => <span className="num">{fmtDateTime(v, lang)}</span>, width: 170 },
     { title: c("col_customer"), key: "owner", render: (_, r) => <b>{r.owner?.name || `#${r.ownerId}`}</b> },
     {
       title: c("col_type"),
@@ -45,7 +59,7 @@ export default function HistoryPage() {
         return <span className={`lb-tag ${TYPE_TONE[v] ? `lb-tag--${TYPE_TONE[v]}` : ""}`}>{c(`type_${v}`)}</span>;
       },
     },
-    { title: c("col_plan"), dataIndex: "plan_code", render: (v) => <span className="num">{v ? String(v).toUpperCase() : "—"}</span> },
+    { title: c("col_plan"), key: "plan", dataIndex: "plan_code", render: (v) => <span className="num">{v ? String(v).toUpperCase() : "—"}</span> },
     {
       title: c("col_days"),
       key: "days",
@@ -55,7 +69,7 @@ export default function HistoryPage() {
         return <span className="num">{d > 0 ? `+${d}` : "—"}</span>;
       },
     },
-    { title: c("col_amount"), dataIndex: "amount", align: "right", render: (v) => <span className="num">{v ? fmtBaht(v) : "—"}</span> },
+    { title: c("col_amount"), key: "amount", dataIndex: "amount", align: "right", render: (v) => <span className="num">{v ? fmtBaht(v) : "—"}</span> },
     {
       title: c("col_period"),
       key: "period",
@@ -65,8 +79,11 @@ export default function HistoryPage() {
         </span>
       ),
     },
-    { title: c("col_note"), dataIndex: "note", render: (v) => <span className="lb-muted">{v || ""}</span> },
+    { title: c("col_note"), key: "note", dataIndex: "note", render: (v) => <span className="lb-muted">{v || (phone ? "—" : "")}</span> },
   ];
+  // On a phone each row is a card: whose it is on top, then when, what and how much.
+  const [when, owner, ...others] = columns;
+  const empty = <div className="lb-empty">{c("no_history")}</div>;
 
   return (
     <section className="lb-panel">
@@ -92,18 +109,24 @@ export default function HistoryPage() {
             ]}
           />
           <div className="lb-total">
-            <span className="lb-muted">{c("total_received")}</span> <b className="num">{fmtBaht(total)}</b>
+            <span className="lb-muted">{c("total_received")}</span> <b className="num">{failed || (loading && !rows.length) ? "–" : fmtBaht(total)}</b>
           </div>
         </div>
-        <Table
-          rowKey="id"
-          columns={columns}
-          dataSource={shown}
-          loading={loading}
-          scroll={{ x: 1000 }}
-          pagination={shown.length > 30 ? { pageSize: 30, showSizeChanger: false } : false}
-          locale={{ emptyText: <div className="lb-empty">{c("no_history")}</div> }}
-        />
+        {failed ? (
+          <LoadFail title={c("hs_load_fail")} note={c("ad_load_note")} onRetry={load} />
+        ) : phone ? (
+          <RowCards key={`${range} ${query}`} columns={[owner, when, ...others]} rows={shown} loading={loading} empty={empty} wide={["period", "note"]} />
+        ) : (
+          <Table
+            rowKey="id"
+            columns={columns}
+            dataSource={shown}
+            loading={loading}
+            scroll={{ x: 1000 }}
+            pagination={shown.length > 30 ? { pageSize: 30, showSizeChanger: false } : false}
+            locale={{ emptyText: empty }}
+          />
+        )}
       </div>
     </section>
   );

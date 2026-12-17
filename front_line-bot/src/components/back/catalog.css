@@ -1,0 +1,207 @@
+/* The shared catalogue in the operator's panel: providers, their games, Flex buttons. */
+.lb-cat-n {
+  color: var(--ink-900);
+}
+
+/* ───────── Providers: one row each ───────── */
+.lb-cat-rows {
+  container-type: inline-size;
+}
+.lb-cat-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 8px;
+  border-top: 1px solid var(--line-soft);
+  background: var(--surface);
+}
+.lb-cat-row > img {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-md);
+  background: var(--line-soft);
+  object-fit: contain;
+}
+.lb-cat-name {
+  min-width: 0;
+}
+.lb-cat-name b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.lb-cat-name small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-400);
+  font-size: 13px;
+}
+.lb-cat-acts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lb-cat-acts a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  color: var(--ink-900);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.lb-cat-acts a:hover {
+  border-color: var(--ink-400);
+}
+.lb-cat-row.is-held,
+.lb-cat-game.is-held {
+  z-index: 3;
+  border-color: transparent;
+  border-radius: var(--r-md);
+  box-shadow: 0 8px 22px rgba(14, 26, 43, 0.18);
+}
+@container (max-width: 639px) {
+  .lb-cat-row > .lb-cat-acts {
+    grid-column: 3 / -1;
+  }
+}
+
+/* ───────── Games of a provider: cards ───────── */
+.lb-cat-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin: 16px 0;
+}
+.lb-cat-head img {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-md);
+  object-fit: contain;
+}
+.lb-cat-head > div {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.lb-cat-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.lb-cat-head p {
+  margin: 2px 0 0;
+  color: var(--ink-400);
+  font-size: 13px;
+}
+.lb-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
+  gap: 10px;
+}
+.lb-cat-game {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.lb-cat-game > img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-sm);
+  background: var(--line-soft);
+  object-fit: cover;
+}
+.lb-app .lb-cat-game > .lb-gp-no {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+}
+.lb-cat-game > b {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.lb-cat-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+.lb-cat-foot > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  color: var(--ink-500);
+  font-size: 12px;
+}
+.lb-cat-foot i {
+  width: 16px;
+  height: 16px;
+  border: 1px solid rgba(14, 26, 43, 0.2);
+  border-radius: 4px;
+}
+@media (max-width: 767px) {
+  .lb-cat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  /* Two cards to a row: the colour shows as its swatch, so both buttons stay on one line. */
+  .lb-cat-foot .num {
+    display: none;
+  }
+}
+
+/* ───────── Add / edit ───────── */
+.lb-cat-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  padding-top: 8px;
+}
+.lb-cat-form.is-square {
+  grid-template-columns: 176px minmax(0, 1fr);
+}
+.lb-cat-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  color: var(--ink-500);
+}
+.lb-cat-inline input[type="color"] {
+  width: 44px;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+@media (max-width: 575px) {
+  .lb-cat-form,
+  .lb-cat-form.is-square {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .lb-cat-form.is-square .lb-pick {
+    max-width: 176px;
+  }
+}

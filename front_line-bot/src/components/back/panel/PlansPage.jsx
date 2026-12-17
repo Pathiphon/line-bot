@@ -1,9 +1,13 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Button, Checkbox, Drawer, Input, InputNumber, Popconfirm, Switch, message } from "antd";
+import { Button, Checkbox, Drawer, Grid, Input, InputNumber, Popconfirm, Switch } from "antd";
 import Table from "../../../ui/SkTable";
 import { PlusOutlined } from "@ant-design/icons";
 import apiauth from "../../../config/apiauth";
+import OpenNotification from "../../../Toast/OpenNotification";
 import { useCopy } from "../../../ui/copy";
+import LoadFail from "../../../ui/LoadFail";
+import RowCards from "../../../ui/RowCards";
+import useSave, { saveProblem } from "../../../ui/useSave";
 import { fmtBaht } from "../../../ui/format";
 
 const LIMITS = [
@@ -34,18 +38,21 @@ export default function PlansPage() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, save] = useSave();
+  const [failed, setFailed] = useState(false);
+  const [switching, setSwitching] = useState(null); // the plan whose "on sale" is being saved
+  const phone = Grid.useBreakpoint().md === false;
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
     try {
       const res = await apiauth.get("api/subscription/plans");
       setRows(res.data);
+      setFailed(false);
     } catch (e) {
-      message.error(c("error_generic"));
+      setFailed(true);
     }
     setLoading(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -54,38 +61,40 @@ export default function PlansPage() {
 
   const set = (k) => (v) => setEditing((p) => ({ ...p, [k]: v && v.target ? (v.target.type === "checkbox" ? v.target.checked : v.target.value) : v }));
 
-  const save = async () => {
-    setBusy(true);
-    setError("");
-    try {
-      if (editing.id) await apiauth.put(`api/subscription/plans/${editing.id}`, editing);
-      else await apiauth.post("api/subscription/plans", editing);
-      message.success(c("saved"));
+  const submit = () =>
+    save(async () => {
+      setError("");
+      try {
+        if (editing.id) await apiauth.put(`api/subscription/plans/${editing.id}`, editing);
+        else await apiauth.post("api/subscription/plans", editing);
+      } catch (err) {
+        setError(err.response?.data?.message || saveProblem(c, err));
+        return;
+      }
+      OpenNotification({ message: c("saved"), type: 1 });
       setEditing(null);
       load();
-    } catch (err) {
-      setError(err.response?.data?.message || c("error_generic"));
-    }
-    setBusy(false);
-  };
+    });
 
   const remove = async (row) => {
     try {
       await apiauth.delete(`api/subscription/plans/${row.id}`);
-      message.success(c("saved"));
+      OpenNotification({ message: c("ad_did_del"), type: 1 });
       load();
     } catch (err) {
-      message.error(err.response?.data?.message || c("error_generic"));
+      OpenNotification({ message: err.response?.data?.message || c("ad_del_fail"), type: 4 });
     }
   };
 
   const toggleActive = async (row, on) => {
+    setSwitching(row.id);
     try {
       await apiauth.put(`api/subscription/plans/${row.id}`, { is_active: on });
-      load();
+      await load();
     } catch (err) {
-      message.error(c("error_generic"));
+      OpenNotification({ message: c("pl_switch_fail"), type: 4 });
     }
+    setSwitching(null);
   };
 
   const limitCell = (v) => (Number(v) > 0 ? <span className="num">{v}</span> : <span className="lb-muted">—</span>);
@@ -115,9 +124,10 @@ export default function PlansPage() {
         </span>
       ),
     },
-    ...LIMITS.map(([field, label]) => ({ title: c(label), dataIndex: field, align: "right", render: limitCell })),
+    ...LIMITS.map(([field, label]) => ({ title: c(label), key: field, dataIndex: field, align: "right", render: limitCell })),
     {
       title: c("col_customer"),
+      key: "customers",
       dataIndex: "customers",
       align: "right",
       render: (v) => <span className={`num ${v ? "" : "lb-muted"}`}>{v}</span>,
@@ -126,7 +136,7 @@ export default function PlansPage() {
       title: c("plan_active"),
       key: "active",
       align: "center",
-      render: (_, r) => <Switch size="small" checked={!!r.is_active} onChange={(on) => toggleActive(r, on)} aria-label={`${c("plan_active")} ${r.name}`} />,
+      render: (_, r) => <Switch size="small" loading={switching === r.id} checked={!!r.is_active} onChange={(on) => toggleActive(r, on)} aria-label={`${c("plan_active")} ${r.name}`} />,
     },
     {
       title: <span className="lb-visually-hidden">actions</span>,
@@ -159,20 +169,26 @@ export default function PlansPage() {
               {c("new_plan")}
             </Button>
           </div>
-          <Table rowKey="id" columns={columns} dataSource={rows} loading={loading} pagination={false} scroll={{ x: 960 }} />
+          {failed ? (
+            <LoadFail title={c("pl_load_fail")} note={c("ad_load_note")} onRetry={load} />
+          ) : phone ? (
+            <RowCards columns={columns} rows={rows} loading={loading} empty={<div className="lb-empty">{c("new_plan")}</div>} />
+          ) : (
+            <Table rowKey="id" columns={columns} dataSource={rows} loading={loading} pagination={false} scroll={{ x: 960 }} />
+          )}
         </div>
       </section>
 
       <Drawer
         open={!!editing}
-        onClose={() => setEditing(null)}
-        width={window.innerWidth < 560 ? "100%" : 460}
+        onClose={() => !busy && setEditing(null)}
+        width="min(460px, 100vw)"
         title={editing?.id ? `${c("edit")} · ${editing.name}` : c("new_plan")}
         destroyOnClose
         footer={
           <div className="lb-drawer-foot">
-            <Button onClick={() => setEditing(null)}>{c("cancel")}</Button>
-            <Button type="primary" onClick={save} loading={busy}>
+            <Button disabled={busy} onClick={() => setEditing(null)}>{c("cancel")}</Button>
+            <Button type="primary" onClick={submit} loading={busy}>
               {c("save")}
             </Button>
           </div>

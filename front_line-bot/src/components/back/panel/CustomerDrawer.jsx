@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Drawer } from "antd";
 import { EditOutlined, ExportOutlined } from "@ant-design/icons";
 import apiauth from "../../../config/apiauth";
 import configapi from "../../../config/configapi";
 import { useCopy } from "../../../ui/copy";
+import LoadFail from "../../../ui/LoadFail";
 import Scorebug from "../../../ui/Scorebug";
 import PlanSummary from "../../../ui/PlanSummary";
 import { Sk } from "../../../ui/Skeleton";
@@ -43,21 +44,30 @@ export default function CustomerDrawer({ customer, open, onClose, onRenew, onEdi
   const [failed, setFailed] = useState(false);
   const act = useActivity(detail?.daily);
 
+  const latest = useRef(0); // only the customer opened last may fill the drawer
+  const load = useCallback(async () => {
+    const turn = ++latest.current;
+    try {
+      const { data } = await apiauth.get(`api/subscription/customers/${customer.id}`);
+      if (turn !== latest.current) return;
+      setDetail(data);
+      setFailed(false);
+    } catch {
+      if (turn === latest.current) setFailed(true);
+    }
+  }, [customer]);
   useEffect(() => {
     if (!open || !customer) return;
     setDetail(null);
     setFailed(false);
-    apiauth
-      .get(`api/subscription/customers/${customer.id}`)
-      .then((r) => setDetail(r.data))
-      .catch(() => setFailed(true));
-  }, [open, customer]);
+    load();
+  }, [open, customer, load]);
 
   if (!customer) return null;
   const disabled = isDisabled(customer);
 
   return (
-    <Drawer open={open} onClose={onClose} width={window.innerWidth < 720 ? "100%" : 680} title={c("cust_detail_title")} destroyOnClose>
+    <Drawer open={open} onClose={onClose} width="min(680px, 100vw)" title={c("cust_detail_title")} destroyOnClose>
       <div className="lb-app lb-drawer lb-cust">
         <div className="lb-cust-who">
           <div className="lb-avatar lb-avatar--lg" aria-hidden="true">
@@ -92,7 +102,7 @@ export default function CustomerDrawer({ customer, open, onClose, onRenew, onEdi
         </p>
 
         {failed ? (
-          <div className="lb-empty">{c("error_generic")}</div>
+          <LoadFail title={c("cu_detail_fail")} onRetry={load} />
         ) : !detail ? (
           <div className="lb-cust-loading">
             <Sk h={128} />
