@@ -336,6 +336,30 @@ export default function KeywordEdit() {
             <p id="kw-note" className={`lb-gp-hint${cut ? " is-warn" : ""}`} role="status">
               {c(cut ? "kw_word_cut" : "kw_word_note")}
             </p>
+            {/* A card comes with a notification line; a text message is its own. */}
+            {!choosing && d.type === "card" && (
+              <div className="lb-kw-alt">
+                <div className="lb-kw-alt-field">
+                  <label className="lb-cf-l" htmlFor="kw-alt">
+                    <span>{c("kw_alt")}</span>
+                    <small className="num">
+                      {d.alt.length}/{ALT_MAX}
+                    </small>
+                  </label>
+                  <Input
+                    id="kw-alt"
+                    data-ref="alt"
+                    maxLength={ALT_MAX}
+                    value={d.alt}
+                    disabled={locked}
+                    autoComplete="off"
+                    placeholder={auto || c("kw_alt_ph")}
+                    onChange={(e) => change({ alt: flex.noHidden(e.target.value) })}
+                  />
+                </div>
+                <p className="lb-gp-hint">{c("kw_alt_p")}</p>
+              </div>
+            )}
           </section>
 
           <section className="lb-panel lb-kw-part">
@@ -430,28 +454,6 @@ export default function KeywordEdit() {
                   <CardColors card={d.card} vals={d.card.vals} theme={theme} onChange={setVals} disabled={locked} />
                 </section>
               )}
-              <section className="lb-panel lb-kw-part">
-                <div className="lb-kw-part-top">
-                  <h3>{c("kw_alt")}</h3>
-                </div>
-                <label className="lb-cf-l" htmlFor="kw-alt">
-                  <span>{c("kw_alt_l")}</span>
-                  <small className="num">
-                    {d.alt.length}/{ALT_MAX}
-                  </small>
-                </label>
-                <Input
-                  id="kw-alt"
-                  data-ref="alt"
-                  maxLength={ALT_MAX}
-                  value={d.alt}
-                  disabled={locked}
-                  autoComplete="off"
-                  placeholder={auto || c("kw_alt_ph")}
-                  onChange={(e) => change({ alt: flex.noHidden(e.target.value) })}
-                />
-                <p className="lb-gp-hint">{c("kw_alt_p")}</p>
-              </section>
             </>
           )}
 

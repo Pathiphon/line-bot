@@ -171,6 +171,11 @@
   line-height: 1.45;
   text-wrap: pretty;
 }
+.lb-kw-alt {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line-soft);
+}
 .lb-kw-keep {
   margin-top: 18px;
 }
@@ -245,7 +250,8 @@
   min-height: 24px;
   margin: 0;
 }
-.lb-kw-word {
+.lb-kw-word,
+.lb-kw-alt-field {
   max-width: 420px;
 }
 .lb-app .lb-kw-word .ant-input {
