@@ -7,7 +7,8 @@ import { readOnly } from "../../../ui/PageToolbar";
 import { useTranslation } from "react-i18next";
 import OpenNotification from "../../../Toast/OpenNotification";
 import ErrorMessage from "../../../Toast/ErrorMessage";
-import apiauth from "../../../config/owner/apiauth";
+import { useCopy } from "../../../ui/copy";
+import { saveProblem } from "../../../ui/useSave";
 import { TOKEN_KEY_OWNER } from "../../../config/token_key";
 import config from "../../../config/configapi";
 import apiForm from "../../../config/owner/apiForm";
@@ -25,6 +26,7 @@ function AddPromotion({
   allPromotion,
 }) {
   const { t } = useTranslation();
+  const { c } = useCopy();
   const URL_HOST = `${config.API_SERVER}`;
   const [msgErr1, setMsgErr1] = useState("");
   const [status, setStatus] = useState(true);
@@ -32,7 +34,6 @@ function AddPromotion({
 
   const [img_promotion, setImg_promotion] = useState({});
   const [imagePreviewpromotion, setImagePreviewpromotion] = useState(null);
-  const [imagepromotionBackup, setImagepromotionBackup] = useState({});
   const [checkimagepromotion, setCheckimagepromotion] = useState(false);
 
   const [ownerId] = useState(localStorage.getItem(TOKEN_KEY_OWNER));
@@ -55,14 +56,12 @@ function AddPromotion({
         ? `${URL_HOST}${findone.img_promotion}`
         : null,
     );
-    setImagepromotionBackup(findone.img_promotion);
   };
 
   const clearForm = () => {
     setContent_txt("");
     setStatus(true);
     setImagePreviewpromotion(null);
-    setImagepromotionBackup({});
   };
 
   const handleDelImagePromotion = (e) => {
@@ -100,7 +99,7 @@ function AddPromotion({
   const saveError = (err) => {
     const data = err?.response?.data;
     OpenNotification({
-      message: data?.code === "REPLY_TEXT" && data.message ? data.message : `${t("an_error_occurred")}`,
+      message: data?.code === "REPLY_TEXT" && data.message ? data.message : saveProblem(c, err),
       type: 4,
     });
   };
@@ -150,13 +149,6 @@ function AddPromotion({
         Swal.showLoading();
       },
     });
-    try {
-      // Only an image already saved (a path string) needs removing; the server reads the path itself.
-      if (checkimagepromotion && typeof imagepromotionBackup === "string") {
-        await apiauth.post(`api/promotion/deleteimagePromotion`, { id: getId });
-      }
-    } catch (e) {}
-
     const formData = new FormData();
     formData.append("img_promotion", img_promotion);
     formData.append("id", getId);
@@ -208,7 +200,7 @@ function AddPromotion({
             onClick={UpdatePromotion}
             disabled={readOnly()}
           >
-            {t("edit")}
+            {t("save")}
           </Button>
         ),
       ]}
@@ -238,7 +230,7 @@ function AddPromotion({
                   type="text"
                   danger
                   icon={<DeleteOutlined />}
-                  aria-label={t("delete")}
+                  aria-label={c("ad_image_del")}
                   onClick={handleDelImagePromotion}
                 />
               </div>
@@ -248,7 +240,7 @@ function AddPromotion({
                   <img
                     className="rounded-sm object-cover h-[300px] w-[300px]"
                     src={imagePreviewpromotion && imagePreviewpromotion}
-                    alt="iconCamp"
+                    alt={c("pr_picture")}
                   />
                 ) : (
                   <label
@@ -312,6 +304,7 @@ function AddPromotion({
                   checkedChildren={t("enable")}
                   unCheckedChildren={t("disable")}
                   checked={status}
+                  aria-label={c("pr_send")}
                   onChange={(e) => {
                     setStatus(!status);
                   }}
@@ -339,6 +332,7 @@ function AddPromotion({
                   </p>
                   <Input.TextArea
                     name="reply_message"
+                    aria-label={t("reply_message")}
                     rows="13"
                     value={content_txt}
                     maxLength={REPLY_MAX}

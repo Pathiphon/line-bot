@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { imgUrl, onImgError } from "../../../ui/picture";
 import { Button, Drawer, Input } from "antd";
 import { CloseOutlined, RetweetOutlined } from "@ant-design/icons";
 import apiauth from "../../../config/owner/apiauth";
@@ -6,7 +7,6 @@ import OpenNotification from "../../../Toast/OpenNotification";
 import { useCopy } from "../../../ui/copy";
 import { hm, toMin } from "../../../ui/time";
 import TimeField from "../../../ui/TimeField";
-import { imgUrl, onImgError } from "../Broadcast/GameSetDrawer";
 import { CARDS, length, moveTo, NUMS, pieces, roll, setBody } from "./gameLib";
 import { digitsOnly, GameTiles, Grip, Hours, SortList, SortRow, Stretch } from "./parts";
 

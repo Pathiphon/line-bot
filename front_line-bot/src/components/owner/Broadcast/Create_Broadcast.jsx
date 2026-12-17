@@ -17,6 +17,7 @@ import apiForm from "../../../config/owner/apiForm";
 import OpenNotification from "../../../Toast/OpenNotification";
 import { readOnly } from "../../../ui/PageToolbar";
 import TimeField from "../../../ui/TimeField";
+import { radioKeys, radioTab } from "../../../ui/radioKeys";
 import { useCopy } from "../../../ui/copy";
 import { BODY, defaultDraft } from "./ComposerBodies";
 import { altOf } from "./KeywordBody";
@@ -86,6 +87,8 @@ export default function Create_Broadcast() {
 
   const [lines, setLines] = useState([]);
   const [line, setLine] = useState(null);
+  const [linesFailed, setLinesFailed] = useState(false);
+  const [quotaFailed, setQuotaFailed] = useState(false);
   // The keyword whose "send Broadcast" was pressed: chosen already, and the way back leads there.
   const fromKeyword = (!editId && location.state?.keywordId) || null;
   const [name, setName] = useState("");
@@ -126,19 +129,28 @@ export default function Create_Broadcast() {
     setView("chat");
   };
 
+  const loadLines = async () => {
+    try {
+      const list = (await apiauth.get(`api/broadcast/getWebhookKeyAllinOneOwner/${ownerId}`)).data || [];
+      setLines(list);
+      if (list.length) setLine((cur) => cur ?? list[0]);
+      setLinesFailed(false);
+    } catch {
+      setLinesFailed(true);
+    }
+  };
+  const loadQuota = async () => {
+    try {
+      const { data } = await apiauth.get(`api/broadcast/getAllBraodcastCountOwner/${ownerId}`, { params: editId ? { exclude: editId } : {} });
+      setQuota(data);
+      setQuotaFailed(false);
+    } catch {
+      setQuotaFailed(true);
+    }
+  };
   useEffect(() => {
-    apiauth
-      .get(`api/broadcast/getWebhookKeyAllinOneOwner/${ownerId}`)
-      .then((res) => {
-        const list = res.data || [];
-        setLines(list);
-        if (list.length) setLine((cur) => cur ?? list[0]);
-      })
-      .catch(() => OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 }));
-    apiauth
-      .get(`api/broadcast/getAllBraodcastCountOwner/${ownerId}`, { params: editId ? { exclude: editId } : {} })
-      .then((res) => setQuota(res.data))
-      .catch(() => {});
+    loadLines();
+    loadQuota();
     apiauth
       .get("api/broadcast/previewOwner")
       .then((res) => setOwner(res.data))
@@ -421,6 +433,14 @@ export default function Create_Broadcast() {
               />
               <span className="lb-cmp-dim">{t("cmp_to_all")}</span>
             </div>
+            {linesFailed && (
+              <p className="lb-cmp-full" role="alert">
+                {c("bc_lines_fail")}{" "}
+                <button type="button" className="lb-cmp-linkbtn" onClick={loadLines}>
+                  {c("bc_lines_retry")}
+                </button>
+              </p>
+            )}
 
             <section className="lb-cmp-panel">
               <div className="lb-cmp-ph">
@@ -464,9 +484,9 @@ export default function Create_Broadcast() {
               </div>
               <div className="lb-cmp-pb lb-cmp-stack" style={{ gap: 20 }}>
                 <div className="lb-cmp-types-w">
-                  <div role="radiogroup" aria-label={t("cmp_message_type")} className="lb-cmp-types">
+                  <div role="radiogroup" aria-label={t("cmp_message_type")} onKeyDown={radioKeys} className="lb-cmp-types">
                     {TYPES.map(({ key, icon }) => (
-                      <button key={key} type="button" role="radio" aria-checked={type === key} className={`lb-cmp-tile${type === key ? " is-on" : ""}`} onClick={() => chooseType(key)}>
+                      <button key={key} type="button" role="radio" aria-checked={type === key} tabIndex={radioTab(type === key)} className={`lb-cmp-tile${type === key ? " is-on" : ""}`} onClick={() => chooseType(key)}>
                         {icon}
                         <span className="lb-cmp-tile-title">{t(`cmp_type_${key}`)}</span>
                         <span className="lb-cmp-tile-desc">{t(`cmp_type_${key}_desc`)}</span>
@@ -484,12 +504,12 @@ export default function Create_Broadcast() {
                 <span>{t("cmp_tz")}</span>
               </div>
               <div className="lb-cmp-pb lb-cmp-stack" style={{ gap: 16 }}>
-                <div role="radiogroup" aria-label={t("cmp_when")} className="lb-cmp-whens">
-                  <button type="button" role="radio" aria-checked={!later} className={`lb-cmp-tile${!later ? " is-on" : ""}`} onClick={() => setWhen("now")}>
+                <div role="radiogroup" aria-label={t("cmp_when")} onKeyDown={radioKeys} className="lb-cmp-whens">
+                  <button type="button" role="radio" aria-checked={!later} tabIndex={radioTab(!later)} className={`lb-cmp-tile${!later ? " is-on" : ""}`} onClick={() => setWhen("now")}>
                     <span className="lb-cmp-tile-title">{t("broadcast_now")}</span>
                     <span className="lb-cmp-tile-desc">{t("cmp_now_desc")}</span>
                   </button>
-                  <button type="button" role="radio" aria-checked={later} className={`lb-cmp-tile${later ? " is-on" : ""}`} onClick={pickLater}>
+                  <button type="button" role="radio" aria-checked={later} tabIndex={radioTab(later)} className={`lb-cmp-tile${later ? " is-on" : ""}`} onClick={pickLater}>
                     <span className="lb-cmp-tile-title">{t("schedule_broadcast")}</span>
                     <span className="lb-cmp-tile-desc">{t("cmp_later_desc")}</span>
                   </button>
@@ -501,11 +521,11 @@ export default function Create_Broadcast() {
                       <span className="lb-cmp-label" id="cmp-rep-l">
                         {t("bc_repeat_label")}
                       </span>
-                      <div role="radiogroup" aria-labelledby="cmp-rep-l" className="lb-cmp-seg">
-                        <button type="button" role="radio" aria-checked={!daily} onClick={() => setRepeat("once")}>
+                      <div role="radiogroup" aria-labelledby="cmp-rep-l" onKeyDown={radioKeys} className="lb-cmp-seg">
+                        <button type="button" role="radio" aria-checked={!daily} tabIndex={radioTab(!daily)} onClick={() => setRepeat("once")}>
                           {t("bc_repeat_once")}
                         </button>
-                        <button type="button" role="radio" aria-checked={daily} onClick={() => setRepeat("daily")}>
+                        <button type="button" role="radio" aria-checked={daily} tabIndex={radioTab(daily)} onClick={() => setRepeat("daily")}>
                           {t("bc_repeat_daily")}
                         </button>
                       </div>
@@ -565,6 +585,14 @@ export default function Create_Broadcast() {
               </div>
             </section>
 
+            {quotaFailed && !editId && (
+              <p className="lb-cmp-help" role="status">
+                {c("bc_quota_fail")}{" "}
+                <button type="button" className="lb-cmp-linkbtn" onClick={loadQuota}>
+                  {c("bc_quota_retry")}
+                </button>
+              </p>
+            )}
             <div className="lb-cmp-panel lb-cmp-bar">
               <div className="lb-cmp-bar-sum">
                 {barProblem ? (

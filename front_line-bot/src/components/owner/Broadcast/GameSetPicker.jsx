@@ -4,7 +4,8 @@ import { PlusOutlined } from "@ant-design/icons";
 import apiauth from "../../../config/owner/apiauth";
 import OpenNotification from "../../../Toast/OpenNotification";
 import { readOnly } from "../../../ui/PageToolbar";
-import GameSetDrawer, { CARDS_PER_SEND, fmt, imgUrl, onImgError } from "./GameSetDrawer";
+import { imgUrl, onImgError } from "../../../ui/picture";
+import GameSetDrawer, { CARDS_PER_SEND, fmt } from "./GameSetDrawer";
 
 // The "ชุดของฉัน" side of the game message: choose one of the customer's own sets, or make / edit one.
 

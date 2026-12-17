@@ -9,6 +9,7 @@ import { CookiesProvider } from 'react-cookie';
 import './i81n'
 import Cookies from 'js-cookie';
 import { BootSkeleton } from './ui/Skeleton';
+import ErrorBoundary from './ui/ErrorBoundary';
 import { TOKEN_KEY, TOKEN_KEY_OWNER } from './config/token_key';
 
 // Each world (public site, operator panel, customer panel) is its own chunk,
@@ -33,6 +34,7 @@ root.render(
   <CookiesProvider>
     {/* antd (and its Thai locale) is set up inside each panel, so the public page does not load it. */}
       <BrowserRouter>
+        <ErrorBoundary>
         <Suspense fallback={<BootSkeleton hasSession={bootSession} />}>
         <Routes>
 
@@ -45,6 +47,7 @@ root.render(
 
         </Routes>
         </Suspense>
+        </ErrorBoundary>
       </BrowserRouter>
 
   </CookiesProvider>

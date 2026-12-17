@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import { imgUrl, onImgError } from "../../../ui/picture";
+import { radioKeys, radioTab } from "../../../ui/radioKeys";
 import { IMAGE_MAX_MB, tooBig } from "../../../ui/upload";
 import { Link } from "react-router-dom";
 import { Button, Input, Select, Switch } from "antd";
@@ -11,7 +13,7 @@ import { OverPlanNote } from "../../../ui/overPlan";
 import { getLimit } from "../../../config/owner/subscriptionLimits";
 import GameSetPicker from "./GameSetPicker";
 import KeywordBody from "./KeywordBody";
-import { CARDS_PER_SEND, fmt, imgUrl, onImgError } from "./GameSetDrawer";
+import { CARDS_PER_SEND, fmt } from "./GameSetDrawer";
 
 // The body of each message type in the broadcast composer. Every body reports changes as a
 // patch (onPatch({...})) that the composer merges into that type's draft.
@@ -289,12 +291,12 @@ export function GameBody({ t, data, onPatch }) {
         <span className="lb-cmp-label" id="cmp-src-l">
           {t("cmp_game_source")}
         </span>
-        <div className="lb-cmp-seg" role="radiogroup" aria-labelledby="cmp-src-l">
+        <div className="lb-cmp-seg" role="radiogroup" onKeyDown={radioKeys} aria-labelledby="cmp-src-l">
           {[
             ["provider", t("gs_source_provider")],
             ["mine", t("gs_source_mine")],
           ].map(([v, label]) => (
-            <button key={v} type="button" role="radio" aria-checked={source === v} onClick={() => onPatch({ source: v })}>
+            <button key={v} type="button" role="radio" aria-checked={source === v} tabIndex={radioTab(source === v)} onClick={() => onPatch({ source: v })}>
               {label}
             </button>
           ))}

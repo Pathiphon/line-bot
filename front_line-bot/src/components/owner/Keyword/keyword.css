@@ -52,9 +52,13 @@
   width: 76px;
   height: 76px;
 }
-.lb-kw-row.is-off .lb-fx-thumb,
-.lb-kw-row.is-off .lb-kw-t {
+/* Off: the picture fades, the words stay readable. */
+.lb-kw-row.is-off .lb-fx-thumb {
   opacity: 0.5;
+}
+.lb-kw-row.is-off .lb-kw-t,
+.lb-kw-row.is-off .lb-kw-t * {
+  color: var(--ink-400);
 }
 .lb-kw-row.is-held {
   z-index: 3;

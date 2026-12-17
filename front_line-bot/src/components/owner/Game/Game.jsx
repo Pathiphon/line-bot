@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { imgUrl, onImgError } from "../../../ui/picture";
 import { Link } from "react-router-dom";
 import { Button, Checkbox, Drawer, Input, Switch } from "antd";
 import { MobileOutlined, RightOutlined, SearchOutlined } from "@ant-design/icons";
@@ -9,9 +10,8 @@ import { useCopy } from "../../../ui/copy";
 import { fmtNum } from "../../../ui/format";
 import { readOnly } from "../../../ui/PageToolbar";
 import { PageSkeleton } from "../../../ui/Skeleton";
-import { imgUrl, onImgError } from "../Broadcast/GameSetDrawer";
 import { moveTo, nameOf, NUMS, rangeBody, rangeOf, rangeProblem, setAt, spans, toSet, usable, useNow } from "./gameLib";
-import { ChatHint, ChatMenu, ChatPhone, PER_PAGE, RangeFields, SortList, SortRow } from "./parts";
+import { ChatHint, ChatMenu, ChatPhone, PER_PAGE, Place, RangeFields, SortList, SortRow } from "./parts";
 
 // /login/game_setting: the providers in the BONUSTIME menu. Order, open/close (one or many), number
 // ranges for many at once; a row opens the provider's own page.
@@ -359,32 +359,11 @@ function ProviderRow({ p, place, total, handle, free, locked, picked, when, onPi
   const { c } = useCopy();
   const name = nameOf(p);
   const r = rangeOf(p);
-  const [typed, setTyped] = useState(null);
-  const commit = () => {
-    const n = parseInt(typed, 10);
-    setTyped(null);
-    if (n) onPlace(Math.min(total, Math.max(1, n)));
-  };
   return (
     <>
       <Link className="lb-gp-link" to={`/login/game_setting/${p.id}`} aria-label={c("gp_open_one", { name })} draggable={false} />
       <Checkbox className="lb-gp-chk" checked={picked} disabled={locked} aria-label={c("gp_pick_one", { name })} onChange={(e) => onPick(e.target.checked)} />
-      <input
-        {...handle}
-        className="lb-gp-no num"
-        inputMode="numeric"
-        value={typed ?? place}
-        disabled={!free}
-        title={c(free || locked ? "gp_order_tip" : "gp_order_filtered")}
-        aria-label={c("gp_order_of", { name })}
-        onFocus={(e) => e.target.select()}
-        onChange={(e) => setTyped(e.target.value.replace(/\D/g, "").slice(0, 3))}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur();
-          if (e.key === "Escape") setTyped(null);
-        }}
-      />
+      <Place handle={handle} place={place} total={total} disabled={!free} label={c("gp_order_of", { name })} tip={c(free || locked ? "gp_order_tip" : "gp_order_filtered")} onPlace={onPlace} />
       <img className="lb-gp-logo" src={imgUrl(p.game_provider?.img_provider)} onError={onImgError} alt="" loading="lazy" />
       <div className="lb-gp-name">
         <b>{name}</b>

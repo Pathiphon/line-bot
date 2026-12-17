@@ -2,6 +2,9 @@ import React, { useState, useEffect } from "react";
 import { IMAGE_MAX_MB, tooBig } from "../../../ui/upload";
 import { fitImage, IMAGE_SPECS } from "../../../ui/ImageFit";
 import { Modal, Skeleton, Button, Input } from "antd";
+import { useCopy } from "../../../ui/copy";
+import LoadFail from "../../../ui/LoadFail";
+import { saveProblem } from "../../../ui/useSave";
 import UrlInput, { stripScheme } from "../../../ui/UrlInput";
 import SaveBar from "../../../ui/SaveBar";
 import { LanguageSelect, ImageOptionSelect } from "../../../ui/PanelSelect";
@@ -68,7 +71,7 @@ const colorBox = {
   padding: "0 10px 0 6px",
   border: "1px solid var(--field-line)",
   borderRadius: 8,
-  background: "#fff",
+  background: "var(--surface)",
   cursor: "pointer",
 };
 const colorSwatch = {
@@ -101,13 +104,15 @@ function ImageTile({
   onDelete,
   uploadText,
   deleteLabel,
+  missing,
 }) {
+  const { c } = useCopy();
   return (
     <div
       style={{
-        border: "1px solid var(--line)",
+        border: missing ? "1px solid var(--red)" : "1px solid var(--line)",
         borderRadius: 10,
-        background: "#fff",
+        background: "var(--surface)",
         padding: 12,
         minWidth: 0,
       }}
@@ -128,6 +133,7 @@ function ImageTile({
             {label}
           </div>
           <div style={{ fontSize: 12, color: "var(--ink-400)" }}>{hint}</div>
+          {missing && <div style={{ fontSize: 12, color: "var(--red-ink)" }}>{c("hm_need_pic")}</div>}
         </div>
         <Button
           type="text"
@@ -200,21 +206,20 @@ function Home() {
 
   const [imageLogo, setImageLogo] = useState({});
   const [imagePreviewLogo, setImagePreviewLogo] = useState(null);
-  const [imageLogoBackup, setImageLogoBackup] = useState({});
   const [checkimageLogo, setCheckimageLogo] = useState(false);
 
   const [imageIcon, setImageIcon] = useState({});
   const [imagePreviewIcon, setImagePreviewIcon] = useState(null);
-  const [imageIconBackup, setImageIconBackup] = useState({});
   const [checkimageIcon, setCheckimageIcon] = useState(false);
 
   const [imageFirstCard, setImageFirstCard] = useState({});
   const [imagePreviewFirstCard, setImagePreviewFirstCard] = useState(null);
-  const [imageFirstCardBackup, setImageFirstCardBackup] = useState({});
   const [checkimageFirstCard, setCheckimageFirstCard] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [loadingOwner, setLoadingOwner] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const { c } = useCopy();
   const [AllButton, setAllButton] = useState([]);
   const [loginButtonId, setLoginButtonId] = useState("");
   const [registerButtonId, setRegisterButtonId] = useState("");
@@ -229,6 +234,7 @@ function Home() {
     if (!quiet) {
       setOneUser({});
       setLoadingOwner(true);
+      setFailed(false);
     }
     await apiauth
       .get(`api/owner/getoneowner/${getId}`)
@@ -240,8 +246,9 @@ function Home() {
         }
         if (!quiet) get_AllButton();
       })
-      .catch((err) => {
-        OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 });
+      .catch(() => {
+        // After a save the form keeps what is on screen; only a first load has nothing to show.
+        if (!quiet) setFailed(true);
       });
     setLoadingOwner(false);
   };
@@ -263,19 +270,16 @@ function Home() {
     setImagePreviewLogo(
       findone.img_logo !== null ? `${URL_HOST}${findone.img_logo}` : null,
     );
-    setImageLogoBackup(findone.img_logo);
 
     setImagePreviewIcon(
       findone.img_icon !== null ? `${URL_HOST}${findone.img_icon}` : null,
     );
-    setImageIconBackup(findone.img_icon);
 
     setImagePreviewFirstCard(
       findone.img_firstcard !== null
         ? `${URL_HOST}${findone.img_firstcard}`
         : null,
     );
-    setImageFirstCardBackup(findone.img_firstcard);
 
     // What is on the server now: nothing is pending.
     setImageLogo({});
@@ -310,17 +314,14 @@ function Home() {
 
     setImageLogo({});
     setImagePreviewLogo(null);
-    setImageLogoBackup({});
     setCheckimageLogo(false);
 
     setImageIcon({});
     setImagePreviewIcon(null);
-    setImageIconBackup({});
     setCheckimageIcon(false);
 
     setImageFirstCard({});
     setImagePreviewFirstCard(null);
-    setImageFirstCardBackup({});
     setCheckimageFirstCard(false);
   };
 
@@ -413,29 +414,11 @@ function Home() {
       imagePreviewIcon === null ||
       imagePreviewFirstCard === null
     ) {
-      setMsgErr1(`${t("pls_include_all_photo")}`);
+      setMsgErr1(c("hm_need_pics"));
       return;
     }
     setMsgErr1("");
     setSaving(true);
-    try {
-      // Only an image already saved (a path string) needs removing; the server reads the path itself.
-      if (checkimageLogo && typeof imageLogoBackup === "string") {
-        await apiauth.post(`api/owner/deleteimageLogoOwner`, {});
-      }
-    } catch (e) {}
-    try {
-      // Only an image already saved (a path string) needs removing; the server reads the path itself.
-      if (checkimageIcon && typeof imageIconBackup === "string") {
-        await apiauth.post(`api/owner/deleteimageIconOwner`, {});
-      }
-    } catch (e) {}
-    try {
-      // Only an image already saved (a path string) needs removing; the server reads the path itself.
-      if (checkimageFirstCard && typeof imageFirstCardBackup === "string") {
-        await apiauth.post(`api/owner/deleteimageFirstcardOwner`, {});
-      }
-    } catch (e) {}
     const formData = new FormData();
     formData.append("id", getId);
     formData.append("img_logo", imageLogo);
@@ -465,7 +448,7 @@ function Home() {
               message: `${t("there_already_this_name")}`,
               type: 3,
             })
-          : OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 });
+          : OpenNotification({ message: saveProblem(c, err), type: 4 });
       });
     setSaving(false);
   };
@@ -525,6 +508,8 @@ function Home() {
           paragraph={{ rows: 20, width: [200, 500] }}
           loading={loadingOwner}
         ></Skeleton>
+      ) : failed ? (
+        <LoadFail title={c("hm_load_fail")} note={c("hm_load_note")} onRetry={() => GetOneOwner()} />
       ) : (
         <div>
           <div className="w-full">
@@ -542,6 +527,7 @@ function Home() {
                         </>
                       }
                       preview={imagePreviewIcon}
+                      missing={!!msgErr1 && !imagePreviewIcon}
                       square
                       inputName="icongame"
                       onUpload={handleUploadImageIcon}
@@ -558,6 +544,7 @@ function Home() {
                         </>
                       }
                       preview={imagePreviewLogo}
+                      missing={!!msgErr1 && !imagePreviewLogo}
                       inputName="imagedriving"
                       onUpload={handleUploadImageLogo}
                       onDelete={handleDelLogo}
@@ -573,6 +560,7 @@ function Home() {
                         </>
                       }
                       preview={imagePreviewFirstCard}
+                      missing={!!msgErr1 && !imagePreviewFirstCard}
                       inputName="imagedriving"
                       onUpload={handleUploadImageFirstCard}
                       onDelete={handleDelFirstCard}
@@ -614,7 +602,7 @@ function Home() {
 
                   {/* theme, language and URLs */}
                   <section className="min-w-0 mt-5 lg:mt-0">
-                    <h2 style={sectionTitle}>ธีม ภาษา และลิงก์</h2>
+                    <h2 style={sectionTitle}>{c("hm_theme")}</h2>
                     <div className="grid grid-cols-[auto_1fr] gap-3">
                       <div className="lb-field">
                         <span>{t("color_theme")}</span>
@@ -655,7 +643,7 @@ function Home() {
 
                 {/* login & register BTN */}
                 <section style={sectionGap}>
-                  <h2 style={sectionTitle}>ปุ่มใน Flex</h2>
+                  <h2 style={sectionTitle}>{c("hm_buttons")}</h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3">
                     <div className="lb-field min-w-0">
                       <span id="login-button-select-label">
@@ -724,12 +712,12 @@ function Home() {
                           <MockAvatar
                             className="bg-white ring-2 ring-white/70 scale-75 lg:scale-100 object-cover aspect-[1/1] object-center"
                             src={imagePreviewIcon}
-                            alt="nice2"
+                            alt=""
                           />
                         ) : (
                           <MockAvatar
                             className="bg-white ring-2 ring-white/70 scale-75 lg:scale-100 "
-                            alt="nice2"
+                            alt=""
                           />
                         )}
 
@@ -760,7 +748,7 @@ function Home() {
                         <div className=" flex justify-between gap-2">
                           <div className="w-2/6 flex ml-1 ">
                             {imagePreviewLogo ? (
-                              <LazyLoadImage src={imagePreviewLogo} className="w-2/3 object-cover aspect-[16/9] object-center" />
+                              <LazyLoadImage src={imagePreviewLogo} alt={t("img_logo")} className="w-2/3 object-cover aspect-[16/9] object-center" />
                             ) : (
                               ""
                             )}
@@ -788,11 +776,13 @@ function Home() {
                           {imagePreviewFirstCard ? (
                             <LazyLoadImage
                               src={imagePreviewFirstCard}
+                              alt={t("img_firstcard")}
                               className="w-full rounded-t-lg object-cover aspect-[16/9] object-center"
                             />
                           ) : (
                             <LazyLoadImage
                               src={emptyimg_16_9}
+                              alt=""
                               className="w-full rounded-t-lg object-cover aspect-[16/9] object-center"
                             />
                           )}
@@ -802,11 +792,11 @@ function Home() {
                           >
                             <div>
                               {header_txt ? (
-                                <h className=" font-bold text-md lg:text-lg">
+                                <p className="m-0 font-bold text-md lg:text-lg">
                                   {header_txt}
-                                </h>
+                                </p>
                               ) : (
-                                <h>{name}</h>
+                                <p className="m-0">{name}</p>
                               )}
                             </div>
                             <LazyLoadImage src={slideIMG} alt="" />
@@ -815,6 +805,7 @@ function Home() {
                                 <textarea
                                   rows={5}
                                   className="px-2 lg:px-5 pb-4 w-full text-center lg:text-md border-0 border-transparent bg-transparent text-[10px] lg:text-base"
+                                  aria-label={t("content_txt")}
                                   value={contant_txt}
                                   disabled
                                 ></textarea>
@@ -847,6 +838,7 @@ function Home() {
                       >
                           <LazyLoadImage
                             src={game_card}
+                            alt=""
                             className="w-full"
                             style={{ aspectRatio: "16/9", objectFit: "cover" }}
                           />
@@ -861,6 +853,7 @@ function Home() {
                             >
                               <LazyLoadImage
                                 src={icon_camp}
+                                alt=""
                                 className="w-full object-cover"
                               />
                             </div>
@@ -940,6 +933,7 @@ function Home() {
                             <div >
                               <LazyLoadImage
                                 src={icon_left}
+                                alt=""
                                 className="object-contain w-24 "
                        
                               />
@@ -949,18 +943,19 @@ function Home() {
                                 <MockAvatar
                                   className=" scale-75 lg:scale-100 "
                                   src={imagePreviewIcon}
-                                  alt="nice2"
+                                  alt=""
                                 />
                               ) : (
                                 <MockAvatar
                                   className="bg-white ring-2 ring-white/70 scale-75 lg:scale-100 "
-                                  alt="nice2"
+                                  alt=""
                                 />
                               )}
                             </div>
                             <div className="flex justify-end flex-1">
                               <LazyLoadImage
                                 src={icon_right}
+                                alt=""
                                 className="w-10 h-10 lg:w-14 lg:h-14 object-contain"
                               />
                             </div>

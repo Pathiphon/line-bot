@@ -174,7 +174,7 @@
   z-index: 20;
 }
 .lb-bar h1 {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 600;
   margin: 0;
   white-space: nowrap;
@@ -197,7 +197,7 @@
   background: var(--surface);
   cursor: pointer;
   place-items: center;
-  font-size: 18px;
+  font-size: 17px;
   color: var(--ink-900);
 }
 .lb-content {
@@ -324,7 +324,7 @@
   color: #3a2600;
 }
 .lb-bug-clock.tone-red {
-  background: var(--red);
+  background: var(--red-ink);
   color: #fff;
 }
 .lb-bug-lims {
@@ -359,7 +359,7 @@
 }
 .lb-bug--chip .lb-bug-clock {
   padding: 0 12px;
-  font-size: 18px;
+  font-size: 17px;
   align-items: center;
   min-width: 74px;
 }
@@ -397,7 +397,7 @@
 }
 .lb-bug--header .lb-bug-clock {
   padding: 0 22px;
-  font-size: 40px;
+  font-size: 34px;
   align-items: center;
   min-width: 150px;
 }
@@ -410,7 +410,7 @@
   font-size: 15px;
 }
 .lb-bug--header .lb-bug-lims b {
-  font-size: 18px;
+  font-size: 17px;
 }
 
 /* row: admin customer table */
@@ -833,7 +833,7 @@
 }
 .lb-ov-days b.is-word {
   font-family: var(--font-ui);
-  font-size: 24px;
+  font-size: 22px;
 }
 .lb-ov-days span {
   font-weight: 500;
@@ -998,6 +998,127 @@
   max-width: 52ch;
   margin: 0 auto;
 }
+/* Could not load (ui/LoadFail.jsx), or a screen that broke (ui/ErrorBoundary.jsx). */
+.lb-fail {
+  padding: 36px 20px;
+  color: var(--ink-500);
+  font-size: 14px;
+  text-align: center;
+}
+.lb-fail > .anticon {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--red-ink);
+  font-size: 26px;
+}
+.lb-fail b {
+  display: block;
+  color: var(--ink-900);
+  font-size: 15px;
+  font-weight: 600;
+}
+.lb-fail p {
+  max-width: 44ch;
+  margin: 4px auto 0;
+  text-wrap: balance;
+}
+.lb-fail > button {
+  margin-top: 16px;
+}
+.lb-fail--page {
+  padding: 72px 20px;
+}
+.lb-fail--page > button {
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #0e1a2b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* A picture of a form (ui/ImagePick.jsx) */
+.lb-pick-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  margin-bottom: 4px;
+  color: var(--ink-500);
+  font-size: 13px;
+  font-weight: 500;
+}
+.lb-pick-head small {
+  color: var(--ink-400);
+  font-size: 12px;
+  font-weight: 400;
+}
+.lb-pick > img,
+.lb-pick > label {
+  width: 100%;
+  border-radius: 8px;
+}
+.lb-pick > img {
+  border: 1px solid var(--line);
+  background: var(--surface-sunk);
+  object-fit: contain;
+}
+.lb-pick > label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px dashed var(--ink-400);
+  background: var(--surface-sunk);
+  color: var(--ink-500);
+  font-size: 13px;
+  cursor: pointer;
+}
+.lb-pick > label:hover {
+  border-color: var(--ink-900);
+  color: var(--ink-900);
+}
+.lb-pick > label:focus-within {
+  outline: 2px solid var(--live);
+  outline-offset: 2px;
+}
+.lb-pick > label .anticon {
+  font-size: 22px;
+}
+/* Account (ui/AccountForm.jsx) */
+.lb-account {
+  max-width: 560px;
+  padding: 4px;
+}
+.lb-account section + section {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line-soft);
+}
+.lb-account h2 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.lb-account-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-soft);
+}
+.lb-field .lb-field-err {
+  display: block;
+  margin-top: 4px;
+  color: var(--red-ink);
+  font-size: 13px;
+}
 .lb-locked {
   max-width: 560px;
   margin: 48px auto;
@@ -1005,7 +1126,7 @@
   padding: 36px 28px;
 }
 .lb-locked h2 {
-  font-size: 20px;
+  font-size: 22px;
   margin: 14px 0 6px;
 }
 .lb-locked p {
@@ -1414,7 +1535,7 @@ html.lb-world .lb-savebar-sentinel {
     height: 60px;
   }
   .lb-bug--header .lb-bug-clock {
-    font-size: 30px;
+    font-size: 26px;
     min-width: 110px;
   }
   .lb-bug--header .lb-bug-lims {
@@ -1621,6 +1742,24 @@ html.lb-world .lb-savebar-sentinel {
 }
 .lb-stack-cell .lb-row-actions .ant-btn {
   flex: 1;
+  min-width: 0;
+}
+.lb-stack-cell > * {
+  max-width: 100%;
+  min-width: 0;
+}
+/* A long site name wraps here instead of being cut: there is no second column to line up with. */
+.lb-stack-cell .lb-cust-link {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 400px) {
+  .lb-stack-cell .lb-row-actions {
+    gap: 6px;
+  }
+  .lb-stack-cell .lb-row-actions .ant-btn {
+    padding-inline: 8px;
+  }
 }
 .lb-toolbar .ant-segmented {
   max-width: 100%;
@@ -2036,7 +2175,7 @@ html.lb-world .lb-savebar-sentinel {
 .lb-avatar--lg {
   width: 48px;
   height: 48px;
-  font-size: 18px;
+  font-size: 17px;
 }
 .lb-cust-name {
   display: flex;

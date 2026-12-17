@@ -5,16 +5,18 @@ import OpenNotification from "../../../Toast/OpenNotification";
 import config from "../../../config/configapi";
 import { Button, Tooltip, Grid } from "antd";
 import { Sk } from "../../../ui/Skeleton";
+import { useCopy } from "../../../ui/copy";
+import { confirmDelete } from "../../../ui/confirm";
+import LoadFail from "../../../ui/LoadFail";
 import Table from "../../../ui/SkTable";
 import { CopyOutlined, DeleteOutlined, EditOutlined, GiftOutlined, SyncOutlined } from "@ant-design/icons";
 import { LazyLoadImage } from "react-lazy-load-image-component";
-import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 import { AnswerThumb } from "../Keyword/Answer";
 import { readOnly } from "../../../ui/PageToolbar";
 import { fmtDateTime } from "../../../ui/format";
 import RunError, { BlockedTag } from "./RunError";
-import RowCards from "./RowCards";
+import RowCards from "../../../ui/RowCards";
 
 const CREATE_BROADCAST_PATH = "/login/broadcast/create";
 
@@ -25,7 +27,9 @@ export default function TabSent({ status, reloadKey, onChanged, typeLabel }) {
   const lang = i18n.language === "en" ? "en" : "th";
   const phone = Grid.useBreakpoint().md === false;
   const navigate = useNavigate();
+  const { c } = useCopy();
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [dataSource, setDataSource] = useState([]);
   const URL_HOST = `${config.API_SERVER}`;
 
@@ -40,10 +44,9 @@ export default function TabSent({ status, reloadKey, onChanged, typeLabel }) {
       .get(`api/broadcast/history/${status}`)
       .then((res) => {
         setDataSource(res.data || []);
+        setFailed(false);
       })
-      .catch(() => {
-        OpenNotification({ message: `${t("an_error_occurred")}`, type: 4 });
-      });
+      .catch(() => setFailed(true));
     setLoading(false);
   };
 
@@ -60,7 +63,7 @@ export default function TabSent({ status, reloadKey, onChanged, typeLabel }) {
   );
 
   // ── Message content renderer ──────────────────────────────────────────────
-  const renderMessageContent = (items = []) => {
+  const renderMessageContent = (items = [], name) => {
     if (!items || items.length === 0)
       return <span className="lb-muted">—</span>;
 
@@ -89,7 +92,7 @@ export default function TabSent({ status, reloadKey, onChanged, typeLabel }) {
                 >
                   <LazyLoadImage
                     src={item.img_message ? `${URL_HOST}${item.img_message}` : undefined}
-                    alt="broadcast image"
+                    alt={c("bc_picture_of", { name: name || "—" })}
                     className="object-cover w-full h-full"
                     placeholder={
                       <div
@@ -217,7 +220,7 @@ export default function TabSent({ status, reloadKey, onChanged, typeLabel }) {
     {
       title: t("type"),
       key: "broadcast_items",
-      render: (_, record) => renderMessageContent(record.broadcast_items),
+      render: (_, record) => renderMessageContent(record.broadcast_items, record.name),
     },
     {
       title: t("schedul"),
@@ -279,17 +282,8 @@ export default function TabSent({ status, reloadKey, onChanged, typeLabel }) {
   ];
 
   const showDeleteConfirm = (row) => {
-    Swal.fire({
-      title: `${t("confirm_deletion")}`,
-      text: row.name || "",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#e5484d",
-      cancelButtonColor: "#5b6b81",
-      confirmButtonText: `${t("confirm_deletion")}`,
-      cancelButtonText: `${t("cancel")}`,
-    }).then(async (result) => {
-      if (result.isConfirmed) {
+    confirmDelete(c, { title: t("confirm_deletion"), text: row.name || "" }).then(async (sure) => {
+      if (sure) {
         await apiauth
           .delete(`api/broadcast/deleteBroadcast/${row.id}`)
           .then(() => {
@@ -305,6 +299,7 @@ export default function TabSent({ status, reloadKey, onChanged, typeLabel }) {
 
   const empty = <div className="lb-empty">{t("no_data")}</div>;
 
+  if (failed) return <LoadFail title={c("bc_tab_fail")} note={c("ad_load_note")} onRetry={get_BroadcastStatus_Sent} />;
   if (phone) {
     return <RowCards columns={columns} rows={dataSource} rowKey="key" loading={loading} empty={empty} moreLabel={t("bc_show_more")} wide={["broadcast_items", "error"]} />;
   }

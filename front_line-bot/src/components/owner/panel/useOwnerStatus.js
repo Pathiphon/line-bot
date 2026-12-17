@@ -20,7 +20,8 @@ export function useOwnerStatusLoader() {
       setStatus(res.data);
       setError(false);
     } catch (e) {
-      if (!e.response || e.response.status >= 500) setError(true);
+      // 403 already leads to the sign-in page; anything else would leave the skeleton up for good.
+      if (e.response?.status !== 403) setError(true);
     }
   }, []);
 

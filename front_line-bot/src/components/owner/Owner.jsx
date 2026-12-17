@@ -1,10 +1,10 @@
 import React, { Suspense, lazy, useState } from "react";
 import { ConfigProvider } from "antd";
-import th_TH from "antd/es/locale/th_TH";
 import { I18nextProvider } from "react-i18next";
 import Cookies from "js-cookie";
 import { TOKEN_KEY_OWNER } from "../../config/token_key";
 import i18nOwner from "./Language/i81n";
+import usePanelLocale from "../../ui/panelLocale";
 import panelTheme from "../../ui/theme";
 import useLbWorld from "../../ui/useLbWorld";
 import { ShellSkeleton } from "../../ui/Skeleton";
@@ -19,10 +19,11 @@ const hasSession = () => !!localStorage.getItem(TOKEN_KEY_OWNER) && !!Cookies.ge
 
 export default function Owner() {
   useLbWorld();
+  const locale = usePanelLocale(i18nOwner);
   const [signedIn] = useState(hasSession);
   return (
     <I18nextProvider i18n={i18nOwner}>
-      <ConfigProvider locale={th_TH} theme={panelTheme}>
+      <ConfigProvider locale={locale} theme={panelTheme}>
         <Suspense fallback={signedIn ? <ShellSkeleton /> : null}>{signedIn ? <OwnerApp /> : <OwnerLogin />}</Suspense>
       </ConfigProvider>
     </I18nextProvider>

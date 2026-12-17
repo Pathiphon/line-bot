@@ -15,7 +15,7 @@ import { useCopy } from "../../../ui/copy";
 import { fmtDate, fmtDateTime } from "../../../ui/format";
 import TimeField from "../../../ui/TimeField";
 import ContentThumb from "./ContentThumb";
-import RowCards from "./RowCards";
+import RowCards from "../../../ui/RowCards";
 import { BlockedTag, RunErrorShort } from "./RunError";
 
 // Today / tomorrow / yesterday + time, otherwise the full date ("18 ธ.ค. 2026 · 09:00").

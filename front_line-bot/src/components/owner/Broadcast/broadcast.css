@@ -212,74 +212,6 @@
   height: 72px;
 }
 
-/* Phone: table rows become cards (RowCards). */
-.lb-bc-cards {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.lb-bc-cards.is-reloading {
-  opacity: 0.55;
-  pointer-events: none;
-}
-/* Rows of a list inside the panel, divided by hairlines (not cards inside a card). */
-.lb-bc-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  padding: 16px 0;
-  border-top: 1px solid var(--line);
-}
-.lb-bc-card:first-child {
-  padding-top: 12px;
-  border-top: 0;
-}
-.lb-bc-card:last-child {
-  padding-bottom: 0;
-}
-.lb-bc-card.is-dim .lb-bc-card-head {
-  opacity: 0.7;
-}
-.lb-bc-card .lb-sk {
-  display: block;
-}
-.lb-bc-card dl {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0;
-}
-.lb-bc-card dl > div {
-  min-width: 0;
-}
-.lb-bc-card dl > div.is-wide {
-  grid-column: 1 / -1;
-}
-.lb-bc-card dt {
-  margin-bottom: 3px;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--ink-400);
-}
-.lb-bc-card dd {
-  min-width: 0;
-  margin: 0;
-  font-size: 14px;
-}
-.lb-bc-card-foot {
-  padding-top: 2px;
-}
-.lb-bc-card-foot .lb-row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-}
-.lb-bc-cards-more {
-  margin-top: 12px;
-}
 .lb-bc-cell {
   display: flex;
   flex-direction: column;
@@ -1101,7 +1033,7 @@
 /* Confirm dialog. */
 .lb-cmp-confirm h2 {
   margin: 0 0 4px;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 600;
 }
 .lb-cmp-confirm dl {
@@ -1283,7 +1215,7 @@
   width: 232px;
   overflow: hidden;
   border-radius: 1.15em;
-  font-size: 11.6px;
+  font-size: 12px;
   scroll-snap-align: start;
 }
 .lb-ph-card img {
@@ -1462,6 +1394,67 @@
 }
 .lb-pr-list .ant-table-row {
   cursor: pointer;
+}
+.lb-pr-list .ant-table-cell img {
+  display: block;
+  width: 96px;
+  height: 96px;
+  border-radius: var(--r-md);
+  object-fit: contain;
+}
+.lb-pr-text {
+  max-height: 102px;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* On a phone: one row each, everything inside the screen. */
+.lb-pr-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px 72px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line-soft);
+  background: var(--surface);
+  cursor: pointer;
+}
+.lb-pr-row > .lb-gp-no {
+  align-self: center;
+}
+.lb-pr-row > img {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--r-md);
+  background: var(--line-soft);
+  object-fit: contain;
+}
+.lb-pr-row > .lb-pr-text {
+  display: -webkit-box;
+  max-height: none;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.lb-pr-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lb-pr-foot .lb-over-cell {
+  flex-direction: row;
+}
+.lb-pr-row.is-held {
+  z-index: 3;
+  border-color: transparent;
+  border-radius: var(--r-md);
+  box-shadow: 0 8px 22px rgba(14, 26, 43, 0.18);
 }
 .lb-pr-card {
   flex: none;
@@ -1659,7 +1652,7 @@
 }
 .lb-gs-top h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 600;
   color: var(--ink-900);
 }

@@ -1,0 +1,68 @@
+/* Phone: table rows become cards (RowCards). */
+.lb-rowcards {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lb-rowcards.is-reloading {
+  opacity: 0.55;
+  pointer-events: none;
+}
+/* Rows of a list inside the panel, divided by hairlines (not cards inside a card). */
+.lb-rowcard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.lb-rowcard:first-child {
+  padding-top: 12px;
+  border-top: 0;
+}
+.lb-rowcard:last-child {
+  padding-bottom: 0;
+}
+.lb-rowcard.is-dim .lb-rowcard-head {
+  opacity: 0.7;
+}
+.lb-rowcard .lb-sk {
+  display: block;
+}
+.lb-rowcard dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.lb-rowcard dl > div {
+  min-width: 0;
+}
+.lb-rowcard dl > div.is-wide {
+  grid-column: 1 / -1;
+}
+.lb-rowcard dt {
+  margin-bottom: 3px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-400);
+}
+.lb-rowcard dd {
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+}
+.lb-rowcard-foot {
+  padding-top: 2px;
+}
+.lb-rowcard-foot .lb-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.lb-rowcards-more {
+  margin-top: 12px;
+}

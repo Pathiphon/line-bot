@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { imgUrl, onImgError } from "../../../ui/picture";
+import { radioKeys, radioTab } from "../../../ui/radioKeys";
 import { Link } from "react-router-dom";
 import { Button, Drawer, Dropdown, Input } from "antd";
 import { CheckOutlined, CloseOutlined, DownOutlined, SearchOutlined } from "@ant-design/icons";
 import Swal from "sweetalert2";
 import apiauth from "../../../config/owner/apiauth";
-import config from "../../../config/configapi";
 import OpenNotification from "../../../Toast/OpenNotification";
 import { readOnly } from "../../../ui/PageToolbar";
-import imageEmpty from "../../../image/emptyimg.png";
 
 // A customer's own game set ("ชุดของฉัน"): games from any providers, and how the numbers on their cards are made.
 // Server: /api/broadcast/gameCatalog, /api/broadcast/gameSets (game_set.controller.js).
@@ -16,12 +16,6 @@ export const MAX_GAMES = 20;
 export const CARDS_PER_SEND = 5;
 const CHIP_PROVIDERS = 5;
 export const fmt = (n) => Number(n ?? 0).toLocaleString("en-US");
-export const imgUrl = (path) => (path ? `${config.API_SERVER}${path}` : imageEmpty);
-export const onImgError = ({ currentTarget }) => {
-  currentTarget.onerror = null;
-  currentTarget.src = imageEmpty;
-};
-
 let catalogCache = null;
 export const loadCatalog = async () => {
   if (!catalogCache) {
@@ -318,8 +312,8 @@ export default function GameSetDrawer({ t, open, set, onClose, onSaved, onDelete
 
   const valuesPane = (
     <div className="lb-gs-scroll lb-gs-values">
-      <div role="radiogroup" aria-label={t("gs_tab_values")} className="lb-gs-modes">
-        <button type="button" role="radio" aria-checked={!fixed} className={`lb-cmp-tile${!fixed ? " is-on" : ""}`} onClick={() => patch({ value_mode: "random" })}>
+      <div role="radiogroup" onKeyDown={radioKeys} aria-label={t("gs_tab_values")} className="lb-gs-modes">
+        <button type="button" role="radio" aria-checked={!fixed} tabIndex={radioTab(!fixed)} className={`lb-cmp-tile${!fixed ? " is-on" : ""}`} onClick={() => patch({ value_mode: "random" })}>
           <span className="lb-cmp-tile-title">
             {ICON_RANDOM}
             {t("gs_random")}
@@ -327,7 +321,7 @@ export default function GameSetDrawer({ t, open, set, onClose, onSaved, onDelete
           </span>
           <span className="lb-cmp-tile-desc">{t("gs_random_desc")}</span>
         </button>
-        <button type="button" role="radio" aria-checked={fixed} className={`lb-cmp-tile${fixed ? " is-on" : ""}`} onClick={() => patch({ value_mode: "fixed" })}>
+        <button type="button" role="radio" aria-checked={fixed} tabIndex={radioTab(fixed)} className={`lb-cmp-tile${fixed ? " is-on" : ""}`} onClick={() => patch({ value_mode: "fixed" })}>
           <span className="lb-cmp-tile-title">
             {ICON_FIXED}
             {t("gs_fixed")}
@@ -342,12 +336,12 @@ export default function GameSetDrawer({ t, open, set, onClose, onSaved, onDelete
             <span className="lb-cmp-label" id="gs-range-l">
               {t("gs_range_label")}
             </span>
-            <div role="radiogroup" aria-labelledby="gs-range-l" className="lb-cmp-seg">
+            <div role="radiogroup" onKeyDown={radioKeys} aria-labelledby="gs-range-l" className="lb-cmp-seg">
               {[
                 ["provider", t("gs_range_provider")],
                 ["set", t("gs_range_set")],
               ].map(([key, label]) => (
-                <button key={key} type="button" role="radio" aria-checked={form.range_source === key} onClick={() => patch({ range_source: key })}>
+                <button key={key} type="button" role="radio" aria-checked={form.range_source === key} tabIndex={radioTab(form.range_source === key)} onClick={() => patch({ range_source: key })}>
                   {label}
                 </button>
               ))}

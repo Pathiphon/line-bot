@@ -4,6 +4,7 @@ import { MenuOutlined, LogoutOutlined, DownOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useCopy } from "./copy";
 import Flag from "./Flag";
+import ErrorBoundary from "./ErrorBoundary";
 import "./tokens.css";
 import "./panel.css";
 
@@ -205,7 +206,9 @@ export default function AppShell({ brand, nav, title, barRight, notice, onLogout
           <div className="lb-bar-right">{barRight}</div>
         </header>
         {notice}
-        <main className={`lb-content ${legacy ? "lb-content--legacy" : ""}`}>{children}</main>
+        <main className={`lb-content ${legacy ? "lb-content--legacy" : ""}`}>
+          <ErrorBoundary watch={location.pathname}>{children}</ErrorBoundary>
+        </main>
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { imgUrl } from "../../../ui/picture";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Button, Input, Switch } from "antd";
 import { CheckOutlined, LeftOutlined, MobileOutlined, NotificationOutlined } from "@ant-design/icons";
@@ -16,7 +17,6 @@ import { asText, freshVals, packUploads, switchCard, withIds } from "../../../ui
 import { CardThumb, FlexView, TextThumb } from "../../../ui/flex/FlexView";
 import { focusIn, useSpot } from "../../../ui/flex/useSpot";
 import flex from "../../../ui/flex/flexCard";
-import { imgUrl } from "../Broadcast/GameSetDrawer";
 import { ChatList } from "../Broadcast/PhonePreview";
 import { BotSays, ChatTop, PhonePanel } from "../Game/parts";
 import { useOwnerStatus } from "../panel/useOwnerStatus";

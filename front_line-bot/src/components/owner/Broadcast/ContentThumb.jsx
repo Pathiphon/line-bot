@@ -1,7 +1,7 @@
 import React from "react";
+import { imgUrl, onImgError } from "../../../ui/picture";
 import { GiftOutlined, MessageOutlined, PictureOutlined } from "@ant-design/icons";
 import { AnswerThumb } from "../Keyword/Answer";
-import { imgUrl, onImgError } from "./GameSetDrawer";
 
 const SHOWN = 3;
 const path = (p) => (p ? p.replace(/\\/g, "/") : p);

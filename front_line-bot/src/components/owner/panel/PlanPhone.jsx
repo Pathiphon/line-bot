@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
+import { imgUrl } from "../../../ui/picture";
 import apiauth from "../../../config/owner/apiauth";
 import { useCopy } from "../../../ui/copy";
-import { imgUrl } from "../Broadcast/GameSetDrawer";
 import { GameCard, LABELS, PromoCard } from "../Broadcast/PhonePreview";
 import { ChatHint, ChatMenu } from "../Game/parts";
 import { SAMPLE_COUNT, SampleArt } from "./samplePromos";

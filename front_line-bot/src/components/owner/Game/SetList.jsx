@@ -1,10 +1,10 @@
 import React from "react";
+import { imgUrl, onImgError } from "../../../ui/picture";
 import { Button, Switch } from "antd";
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
 import { useCopy } from "../../../ui/copy";
 import { OverPlanNote } from "../../../ui/overPlan";
 import { hm } from "../../../ui/time";
-import { imgUrl, onImgError } from "../Broadcast/GameSetDrawer";
 import { CARDS, overlap } from "./gameLib";
 import { Grip, SortList, SortRow, Stretch } from "./parts";
 

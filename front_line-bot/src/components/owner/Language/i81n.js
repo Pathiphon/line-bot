@@ -15,7 +15,7 @@ i18nAdmin.use(LanguageDetector).use(initReactI18next).init({
     resources: {
         en: {
             translation: {
-                an_error_occurred: "An error occurred.",
+                an_error_occurred: "That didn't work. Try again.",
                 confirm_deletion: "Confirm delete",
                 deleted_successfully: "Deleted successfully",
                 cancel: "Cancel",
@@ -471,7 +471,7 @@ i18nAdmin.use(LanguageDetector).use(initReactI18next).init({
             }
         }, th: {
             translation: {
-                an_error_occurred: "เกิดข้อผิดพลาด",
+                an_error_occurred: "ทำรายการไม่สำเร็จ ลองอีกครั้ง",
                 confirm_deletion: "ยืนยันการลบ",
                 deleted_successfully: "ลบเรียบร้อย",
                 image: "รูปภาพ",

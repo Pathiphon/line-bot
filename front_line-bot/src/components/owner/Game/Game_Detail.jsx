@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { imgUrl, onImgError } from "../../../ui/picture";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Button, Switch } from "antd";
 import { LeftOutlined, LockOutlined, MobileOutlined, RetweetOutlined, RightOutlined } from "@ant-design/icons";
@@ -9,7 +10,6 @@ import { useCopy } from "../../../ui/copy";
 import { readOnly } from "../../../ui/PageToolbar";
 import { PageSkeleton } from "../../../ui/Skeleton";
 import { hm } from "../../../ui/time";
-import { imgUrl, onImgError } from "../Broadcast/GameSetDrawer";
 import { useOwnerStatus } from "../panel/useOwnerStatus";
 import { CARDS, moveTo, nameOf, NUMS, rangeBody, rangeOf, rangeProblem, sampleCards, setAt, spans, toGame, toSet, usable, useNow } from "./gameLib";
 import { ChatCards, ChatHint, ChatPhone, Hours, RangeFields, Stretch } from "./parts";
@@ -276,7 +276,7 @@ export default function Game_Detail() {
         </div>
         <div className="lb-gp-acts">
           <label className="lb-gp-onoff">
-            <Switch checked={open} disabled={locked} onChange={setOpen} />
+            <Switch checked={open} disabled={locked} aria-label={c("gp_on_one", { name: name })} onChange={setOpen} />
             {c(open ? "gp_is_on" : "gp_is_off")}
           </label>
           <Button className="lb-gp-see" icon={<MobileOutlined />} onClick={() => setPhone(true)}>

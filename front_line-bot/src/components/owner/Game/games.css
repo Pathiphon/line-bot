@@ -120,10 +120,15 @@
 .lb-gp-row.is-picked {
   background: #f1f4f8;
 }
-.lb-gp-row.is-off .lb-gp-logo,
-.lb-gp-row.is-off .lb-gp-name,
-.lb-gp-row.is-off .lb-gp-when {
+/* Off: the picture fades, the words stay readable. */
+.lb-gp-row.is-off .lb-gp-logo {
   opacity: 0.5;
+}
+.lb-gp-row.is-off .lb-gp-name,
+.lb-gp-row.is-off .lb-gp-name b,
+.lb-gp-row.is-off .lb-gp-when,
+.lb-gp-row.is-off .lb-gp-when b {
+  color: var(--ink-400);
 }
 /* The whole row opens the provider; the controls sit above that link. */
 .lb-gp-link {
@@ -690,7 +695,7 @@
   font: 600 13px var(--font-num);
 }
 .lb-app .lb-gp-set-time {
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 600;
   line-height: 1.25;
   white-space: nowrap;

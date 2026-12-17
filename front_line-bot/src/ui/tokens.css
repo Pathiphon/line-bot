@@ -137,6 +137,9 @@ html.lb-world .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):hover {
 html.lb-world .ant-btn-primary:disabled {
   background-color: rgba(14, 26, 43, 0.06);
 }
+html.lb-world .ant-btn-text.ant-btn-dangerous:not(:disabled) {
+  color: var(--red-ink);
+}
 html.lb-world .ant-btn-primary.ant-btn-dangerous:not(:disabled) {
   background-color: var(--red);
 }
@@ -145,6 +148,12 @@ html.lb-world .ant-btn-default:not(:disabled) {
 }
 html.lb-world .ant-switch {
   background-color: rgba(14, 26, 43, 0.25);
+}
+/* The switch keeps its size; the area that takes a finger is taller. */
+html.lb-world .ant-switch::before {
+  content: "";
+  position: absolute;
+  inset: -8px -4px;
 }
 html.lb-world .ant-switch.ant-switch-checked {
   background-color: var(--live-ink);

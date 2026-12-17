@@ -13,7 +13,7 @@ const NONE = {
 
 // The chat beside the list: a member types PROMOTION and the bot sends the open promotions in order.
 // items: the ones that are sent; at: { id } of the one to bring into view, a new object each time.
-export default function PromotionChat({ owner, items, at, open, onClose }) {
+export default function PromotionChat({ owner, items, failed, at, open, onClose }) {
   const { c } = useCopy();
   const [said, setSaid] = useState([]); // reply texts sent by pressing the card's button
   const rail = useRef(null);
@@ -32,7 +32,7 @@ export default function PromotionChat({ owner, items, at, open, onClose }) {
 
   const L = LABELS[owner?.language] || LABELS.EN;
   return (
-    <PhonePanel title={c("kw_on_phone")} note={c(items?.length ? "pr_note" : "pr_note_none")} open={open} onClose={onClose}>
+    <PhonePanel title={c("kw_on_phone")} note={c(failed ? "pr_note_fail" : items?.length ? "pr_note" : "pr_note_none")} open={open} onClose={onClose}>
       <ChatTop owner={owner} />
       <div className="lb-ph-chat" ref={chat}>
         <span className="lb-gp-me">PROMOTION</span>

@@ -1,14 +1,14 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { imgUrl, onImgError } from "../../../ui/picture";
 import { Button, Input } from "antd";
 import { CloseOutlined, HolderOutlined, SearchOutlined } from "@ant-design/icons";
 import { closestCenter, DndContext, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { restrictToParentElement, restrictToVerticalAxis } from "@dnd-kit/modifiers";
-import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { rectSortingStrategy, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useCopy } from "../../../ui/copy";
 import { fmtNum } from "../../../ui/format";
 import { hm } from "../../../ui/time";
-import { imgUrl, onImgError } from "../Broadcast/GameSetDrawer";
 import { FirstCard, GameCard, LABELS } from "../Broadcast/PhonePreview";
 import { NUMS } from "./gameLib";
 import "../Broadcast/broadcast.css";
@@ -19,18 +19,18 @@ import "./games.css";
 // ─── rows that move: drag the handle (mouse or finger), or press the arrow keys on it ───
 const QUIET = { onDragStart: () => "", onDragOver: () => "", onDragEnd: () => "", onDragCancel: () => "" };
 
-// onMove(from, to) with positions in `ids`.
-export function SortList({ ids, onMove, children }) {
+// onMove(from, to) with positions in `ids`. grid: cards in rows and columns instead of a list.
+export function SortList({ ids, onMove, grid, children }) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
   return (
     <DndContext
       sensors={sensors}
       collisionDetection={closestCenter}
-      modifiers={[restrictToVerticalAxis, restrictToParentElement]}
+      modifiers={grid ? [restrictToParentElement] : [restrictToVerticalAxis, restrictToParentElement]}
       accessibility={{ announcements: QUIET, screenReaderInstructions: { draggable: "" } }}
       onDragEnd={({ active, over }) => over && active.id !== over.id && onMove(ids.indexOf(active.id), ids.indexOf(over.id))}
     >
-      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+      <SortableContext items={ids} strategy={grid ? rectSortingStrategy : verticalListSortingStrategy}>
         {children}
       </SortableContext>
     </DndContext>
@@ -50,6 +50,34 @@ export function SortRow({ id, disabled, className = "", children, ...rest }) {
     >
       {children({ handle: { ref: setActivatorNodeRef, ...listeners }, position: (newIndex >= 0 ? newIndex : index) + 1 })}
     </div>
+  );
+}
+
+// A row's number: type a new one, or drag it. onPlace counts from 1.
+export function Place({ handle, place, total, disabled, label, tip, onPlace }) {
+  const [typed, setTyped] = useState(null);
+  const commit = () => {
+    const n = parseInt(typed, 10);
+    setTyped(null);
+    if (n) onPlace(Math.min(total, Math.max(1, n)));
+  };
+  return (
+    <input
+      {...handle}
+      className="lb-gp-no num"
+      inputMode="numeric"
+      value={typed ?? place}
+      disabled={disabled}
+      title={tip}
+      aria-label={label}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => setTyped(e.target.value.replace(/\D/g, "").slice(0, 3))}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") setTyped(null);
+      }}
+    />
   );
 }
 
@@ -121,7 +149,7 @@ export function RangeFields({ value, errors, onChange, placeholder, disabled, st
 // ─── games to press ───
 export function GameTiles({ games, picked, onToggle }) {
   const { c } = useCopy();
-  const [q, setQ] = React.useState("");
+  const [q, setQ] = useState("");
   const shown = games.filter((g) => String(g.name).toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div>

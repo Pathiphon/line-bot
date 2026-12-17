@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
+import { imgUrl, onImgError } from "../../../ui/picture";
 import { getLimit } from "../../../config/owner/subscriptionLimits";
 import { Answer } from "../Keyword/Answer";
 import { answerTo, TalkLog, useCardTaps } from "../Keyword/Talk";
-import { fmt, imgUrl, onImgError } from "./GameSetDrawer";
+import { fmt } from "./GameSetDrawer";
 
 // The phone on the right of the composer: how the message looks in the chat, or as the
 // notification and chat-list line. Card texts follow the customer's Flex language, as the bot sends them.
