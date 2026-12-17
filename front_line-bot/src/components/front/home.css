@@ -269,7 +269,7 @@ html.lb-world:has(.hp) body {
   flex-direction: column;
   justify-content: center;
   max-width: 34rem;
-  opacity: 0.5;
+  opacity: 0.75;
   transition: opacity 240ms var(--ease-out);
 }
 .hp .moment.is-on {
@@ -280,7 +280,7 @@ html.lb-world:has(.hp) body {
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.02em;
-  color: #aab6c3;
+  color: #6b7a8d;
   transition: color 120ms steps(2, end);
 }
 .hp .moment.is-on .moment-hour {
@@ -1365,5 +1365,26 @@ html.lb-world:has(.hp) body {
   }
   .hp .hp-navact {
     gap: 8px;
+  }
+}
+/* The narrowest phones: the bar fits without scrolling sideways. */
+.hp-brand {
+  white-space: nowrap;
+}
+@media (max-width: 359px) {
+  .hp .hp-nav {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .hp .hp-navact {
+    gap: 6px;
+  }
+  .hp .hp-nav .hp-btn {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 479px) {
+  .hp .foot-inner nav {
+    flex-wrap: wrap;
   }
 }
