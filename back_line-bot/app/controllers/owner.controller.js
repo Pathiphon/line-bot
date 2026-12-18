@@ -11,6 +11,8 @@ const path = require("path");
 const fs = require("fs");
 const { saveCover, replacement, removeStoredImages } = require("../services/image");
 const { inTurn } = require("../services/inTurn");
+const flex = require("../services/flexCard");
+const cards = require("../services/keywordCards");
 const { Op } = require("sequelize");
 const jwt = require('jsonwebtoken');
 const authConfig = require("../config/auth.config");
@@ -340,14 +342,14 @@ exports.getAllOwnerSelect = async (req, res) => {
 
 
 // Deletes a customer. The database foreign keys delete everything the customer owns (channels,
-// broadcasts, keywords, promotions, game times, sets, usage, history); the pictures on disk are
-// removed afterwards.
+// broadcasts, keywords, promotions, game times, sets, usage, history); the pictures on disk,
+// those in the keyword cards included, are removed afterwards.
 exports.deleteOwner = async (req, res) => {
     try {
         const id = req.params.id;
         const owner = await owners.findByPk(id, { attributes: ["id", "img_logo", "img_icon", "img_firstcard"] });
         if (!owner) return res.status(404).send({ message: "Owner not found" });
-        const [promoImages, broadcastImages] = await Promise.all([
+        const [promoImages, broadcastImages, keywordCards] = await Promise.all([
             db.promotion.findAll({ attributes: ["img_promotion"], where: { ownerId: owner.id }, raw: true }),
             db.broadcast_items.findAll({
                 attributes: ["img_message"],
@@ -355,13 +357,17 @@ exports.deleteOwner = async (req, res) => {
                 include: [{ model: db.broadcast, attributes: [], where: { ownerId: owner.id }, required: true }],
                 raw: true,
             }),
+            db.keyword.findAll({ attributes: ["card"], where: { ownerId: owner.id } }),
         ]);
+        const cardImages = flex.imagesIn(keywordCards.map((k) => k.card));
         await owners.destroy({ where: { id: owner.id } });
         await removeStoredImages([
             owner.img_logo, owner.img_icon, owner.img_firstcard,
             ...promoImages.map((p) => p.img_promotion),
             ...broadcastImages.map((b) => b.img_message),
         ]);
+        // A card picture may be shared with a template or another customer's card, so each is looked up first.
+        await cards.dropUnusedImages(cardImages);
         res.status(200).send({ message: "Owner was deleted successfully!" });
     } catch (err) {
         res.status(500).send({ status: 500, message: "Could not delete Owner" });
